@@ -88,12 +88,12 @@ parsing again.
   sample/sequencing/patient data in scope.
 - Application connector packages: not production-ready.
 - Live target validation: not performed.
-- Public GitHub readiness: shareability hard gates are satisfied; publication
-  remains an explicit operator action.
+- Public GitHub publication: shareability hard gates are satisfied and the
+  sanitized public mirror is published at
+  <https://github.com/pradintegrsso/research-federation-iam-connectors>.
 
-See [docs/SHAREABILITY_THRESHOLD.md](docs/SHAREABILITY_THRESHOLD.md) before
-publishing or sending this repository externally. The threshold is currently
-met, but external publication is still a deliberate release decision.
+See [docs/SHAREABILITY_THRESHOLD.md](docs/SHAREABILITY_THRESHOLD.md) for the
+public-release boundary and non-affiliation posture.
 
 ## Federation Trust, Security & Citation
 
