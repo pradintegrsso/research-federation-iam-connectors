@@ -1,0 +1,163 @@
+{
+  "schema": "RFIC_ISKYLIMS_SOURCE_SPEC_MATRIX_V1",
+  "status": "SOURCE_BACKED_MATRIX",
+  "source": {
+    "core_repo": "https://github.com/BU-ISCIII/iskylims",
+    "captured_head": "51dd187273a9180adae64a10b5c251795141c7d0",
+    "license": "GPL-3.0-only",
+    "source_copied_into_repo": false
+  },
+  "features": [
+    {
+      "id": "IS-F01",
+      "surface": "has_group template filter -- Django Group membership check",
+      "source_file": "django_utils/templatetags/user_groups.py",
+      "behavior_signal": "Template-layer authorization: checks whether the authenticated user belongs to a named Django Group; used in templates to conditionally render UI elements.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "COVERED_BY_group_membership_check",
+      "boundary": "Helper must NOT resolve live Group membership from a runtime DB; must not enumerate which users are in a given group."
+    },
+    {
+      "id": "IS-F02",
+      "surface": "WetlabManager group gate in wetlab views",
+      "source_file": "wetlab/views.py",
+      "behavior_signal": "View-layer authorization: multiple wetlab views enforce that the authenticated user belongs to the WetlabManager Django Group before granting access to run and sequencing management functions.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "COVERED_BY_wetlab_group_gate",
+      "boundary": "Helper must NOT assess whether a specific live user satisfies this gate at runtime; must not read actual group membership records."
+    },
+    {
+      "id": "IS-F03",
+      "surface": "WetlabManager group name constant definition",
+      "source_file": "wetlab/config.py",
+      "behavior_signal": "Single canonical constant that names the WetlabManager Django Group; referenced by view-layer group gates to control access to wetlab/sequencing functions.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "COVERED_BY_role_vocabulary",
+      "boundary": "Helper must NOT suggest alternative group names or infer permissions beyond what this constant defines."
+    },
+    {
+      "id": "IS-F04",
+      "surface": "ServiceManager group gate in drylab views",
+      "source_file": "drylab/views.py",
+      "behavior_signal": "View-layer authorization: multiple drylab views enforce ServiceManager group membership before granting access to service management, pipeline management, and resolution functions.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "COVERED_BY_drylab_group_gate",
+      "boundary": "Helper must NOT resolve live service or resolution data; must not enumerate members of ServiceManager."
+    },
+    {
+      "id": "IS-F05",
+      "surface": "ServiceManager group name constant definition",
+      "source_file": "drylab/config.py",
+      "behavior_signal": "Single canonical constant naming the ServiceManager Django Group; referenced throughout drylab views as the authorization gate for bioinformatics service management.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "COVERED_BY_role_vocabulary",
+      "boundary": "Helper must NOT infer service entitlements beyond membership in this named group."
+    },
+    {
+      "id": "IS-F06",
+      "surface": "Seed fixture defining Django Group records (WetlabManager + ServiceManager)",
+      "source_file": "conf/first_install_tables.json",
+      "behavior_signal": "Canonical fixture that bootstraps the two named Django Groups; confirms these are the only seeded roles and that no Django model-level permissions are assigned at install time -- access control is purely group-name-based.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "COVERED_BY_role_vocabulary",
+      "boundary": "Helper must NOT modify or extend the fixture; must not claim additional groups exist in a fresh install."
+    },
+    {
+      "id": "IS-F07",
+      "surface": "Profile model -- center and position fields linked to User",
+      "source_file": "django_utils/models.py",
+      "behavior_signal": "Extends the Django User model with organizational context (center affiliation, position, area); center field used in wetlab to scope which runs a user may see via sharing groups.",
+      "security_sensitive": false,
+      "mutation_surface": false,
+      "helper_coverage": "PARTIAL_REVIEW_NOTE: center scoping is contextual, not a hard permission gate",
+      "boundary": "Helper must NOT read actual center or profile field values from a live database."
+    },
+    {
+      "id": "IS-F08",
+      "surface": "Admin -- User + ProfileInline registration (Django admin IAM surface)",
+      "source_file": "django_utils/admin.py",
+      "behavior_signal": "Overrides Django's built-in UserAdmin to inline Profile editing; exposes group membership, is_staff, is_superuser, and center/position assignment through the /admin/ interface -- privileged mutation surface.",
+      "security_sensitive": true,
+      "mutation_surface": true,
+      "helper_coverage": "COVERED_BY_admin_iam_surface",
+      "boundary": "Helper must NOT suggest changes to admin-registered user records; must not enumerate actual users visible in /admin/."
+    },
+    {
+      "id": "IS-F09",
+      "surface": "@login_required decorator applied across all app views",
+      "source_file": "drylab/views.py",
+      "behavior_signal": "Every functional view in drylab, wetlab, clinic, and core (except index/contact/thanks) requires an authenticated session; unauthenticated requests are redirected to /accounts/login.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "COVERED_BY_login_required_gate",
+      "boundary": "Helper must NOT bypass or simulate the login_required redirect; must not claim unauthenticated access to any view is possible."
+    },
+    {
+      "id": "IS-F10",
+      "surface": "check_user_group utility and user_edit sharing-group mutation",
+      "source_file": "django_utils/views.py",
+      "behavior_signal": "Reusable group-membership check function; user_edit also creates/deletes per-user sharing groups named after the username, managing which other users can view shared data.",
+      "security_sensitive": true,
+      "mutation_surface": true,
+      "helper_coverage": "COVERED_BY_group_membership_check",
+      "boundary": "Helper must NOT enumerate which users are in any group; must not read or modify sharing group membership."
+    },
+    {
+      "id": "IS-F11",
+      "surface": "username == 'admin' hardcoded gate in core user_login view",
+      "source_file": "core/views.py",
+      "behavior_signal": "The user_login view (which lists all users with last-login timestamps) is restricted to the literal username 'admin' only -- a hardcoded privileged account check, not a group or permission check.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "PARTIAL_REVIEW_NOTE: hardcoded username check is a non-standard IAM pattern worth flagging in assessments",
+      "boundary": "Helper must NOT expose the list of users or last-login data visible to the admin account."
+    },
+    {
+      "id": "IS-F12",
+      "surface": "REST API authentication -- SessionAuthentication + BasicAuthentication + IsAuthenticated",
+      "source_file": "wetlab/api/views.py",
+      "behavior_signal": "DRF API endpoints for sample and run data require authentication (session cookie or HTTP Basic); no group-level enforcement at API layer -- any authenticated user can call read endpoints, only POST/PUT endpoints add IsAuthenticated.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "PARTIAL_REVIEW_NOTE: API layer lacks WetlabManager/ServiceManager group gate; gap vs view layer",
+      "boundary": "Helper must NOT read actual sample or run payloads returned by the API; must not attempt live API calls."
+    },
+    {
+      "id": "IS-F13",
+      "surface": "ALLOWED_EMAIL_DOMAINS domain restriction on user registration",
+      "source_file": "conf/template_settings.txt",
+      "behavior_signal": "User self-registration is restricted to specific email domains; the user_creation and user_edit views enforce this at the application layer, preventing account creation for out-of-domain addresses.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "COVERED_BY_registration_domain_gate",
+      "boundary": "Helper must NOT enumerate valid email addresses or suggest bypass of domain validation."
+    },
+    {
+      "id": "IS-F14",
+      "surface": "User self-registration view (no admin approval)",
+      "source_file": "django_utils/views.py",
+      "behavior_signal": "Any visitor (no login_required) may submit user_creation to create a new account as long as the email domain passes the ALLOWED_EMAIL_DOMAINS check; no admin approval workflow is present in source.",
+      "security_sensitive": true,
+      "mutation_surface": true,
+      "helper_coverage": "COVERED_BY_user_registration_surface",
+      "boundary": "Helper must NOT create or simulate user accounts; must not bypass domain validation logic."
+    }
+  ],
+  "next_build": {
+    "id": "ISKYLIMS_SOURCE_BOUNDARY_REVIEW",
+    "scope": "decide whether source-backed runtime surfaces should remain documentation-only until a sandbox exists",
+    "forbidden": [
+      "live iSkyLIMS contact",
+      "REST API calls",
+      "Django user, group, or role mutation",
+      "sharing-group or profile mutation",
+      "sample, library-prep, sequencing-run, project, resolution, result, or patient data handling"
+    ]
+  }
+}

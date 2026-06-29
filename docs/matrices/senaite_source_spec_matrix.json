@@ -1,0 +1,122 @@
+{
+  "schema": "RFIC_SENAITE_SOURCE_SPEC_MATRIX_V1",
+  "status": "SOURCE_BACKED_MATRIX",
+  "source": {
+    "core_repo": "https://github.com/senaite/senaite.core",
+    "captured_head": "039c7e7cfa01d08817bdd48684ebc9c01989b334",
+    "license": "GPL-2.0",
+    "source_copied_into_repo": false
+  },
+  "features": [
+    {
+      "id": "SN-F01",
+      "surface": "authentication_substrate",
+      "source_files": ["buildout.base.cfg"],
+      "evidence_tokens": ["plone-user", "portal_membership"],
+      "helper_coverage": "NOT_COVERED",
+      "mutation_surface": false
+    },
+    {
+      "id": "SN-F02",
+      "surface": "lab_role_vocabulary",
+      "source_files": ["src/senaite/core/permissions/localroles.py"],
+      "evidence_tokens": ["AnalystRole", "VerifierRole", "PublisherRole", "SamplerRole", "PreserverRole", "LabManagerRole", "LabClerkRole"],
+      "helper_coverage": "COVERED_BY_SENAITE_LAB_ROLES",
+      "mutation_surface": false
+    },
+    {
+      "id": "SN-F03",
+      "surface": "hidden_base_role_boundary",
+      "source_files": ["src/senaite/core/config/roles.py"],
+      "evidence_tokens": ["HIDDEN_ROLES", "Client", "ClientGuest", "Owner", "Reader", "Reviewer", "Site Administrator"],
+      "helper_coverage": "PARTIAL_REVIEW_NOTES",
+      "mutation_surface": false
+    },
+    {
+      "id": "SN-F04",
+      "surface": "dynamic_local_roles",
+      "source_files": ["src/senaite/core/adapters/localroles.py", "src/senaite/core/interfaces/__init__.py"],
+      "evidence_tokens": ["DynamicLocalRoleAdapter", "IDynamicLocalRoles", "getRolesInContext", "getRoles"],
+      "helper_coverage": "NOT_COVERED",
+      "mutation_surface": false
+    },
+    {
+      "id": "SN-F05",
+      "surface": "client_contact_linkage",
+      "source_files": ["src/senaite/core/interfaces/__init__.py", "CHANGES.rst"],
+      "evidence_tokens": ["IClientAwareMixin", "getClientUID", "linked_client_uid", "Client Contacts"],
+      "helper_coverage": "PARTIAL_CLIENT_UID_METADATA_ONLY",
+      "mutation_surface": false
+    },
+    {
+      "id": "SN-F06",
+      "surface": "jsonapi_permission_gate",
+      "source_files": ["src/senaite/core/tests/test_jsonapi_security.py"],
+      "evidence_tokens": ["check_jsonapi_permission", "AccessJSONAPI", "Unauthorized", "getusers"],
+      "helper_coverage": "NOT_COVERED",
+      "mutation_surface": false,
+      "security_sensitive": true
+    },
+    {
+      "id": "SN-F07",
+      "surface": "user_enumeration_route",
+      "source_files": ["src/bika/lims/jsonapi/getusers.py"],
+      "evidence_tokens": ["/getusers", "roles", "searchForMembers", "userid"],
+      "helper_coverage": "NOT_COVERED",
+      "mutation_surface": false,
+      "security_sensitive": true
+    },
+    {
+      "id": "SN-F08",
+      "surface": "catalog_read_api",
+      "source_files": ["src/bika/lims/jsonapi/read.py"],
+      "evidence_tokens": ["/read", "catalog_name", "include_fields", "include_methods", "objects"],
+      "helper_coverage": "NOT_COVERED",
+      "mutation_surface": false,
+      "security_sensitive": true
+    },
+    {
+      "id": "SN-F09",
+      "surface": "workflow_transition_permissions",
+      "source_files": ["src/bika/lims/permissions.py"],
+      "evidence_tokens": ["TransitionVerify", "TransitionPublishResults", "EditResults", "ViewResults", "ManageLoginDetails"],
+      "helper_coverage": "NOT_COVERED",
+      "mutation_surface": true
+    },
+    {
+      "id": "SN-F10",
+      "surface": "linked_client_user_evolution",
+      "source_files": ["CHANGES.rst"],
+      "evidence_tokens": ["linked-user", "linked_client_uid", "dynamic local-role provider", "legacy per-client groups"],
+      "helper_coverage": "PARTIAL_REVIEW_NOTES",
+      "mutation_surface": false
+    },
+    {
+      "id": "SN-F11",
+      "surface": "client_sharing_local_role",
+      "source_files": ["src/senaite/core/adapters/localroles.py"],
+      "evidence_tokens": ["ClientShareableLocalRoles", "ClientGuest", "IClientShareableBehavior", "getUsername"],
+      "helper_coverage": "NOT_COVERED",
+      "mutation_surface": false
+    },
+    {
+      "id": "SN-F12",
+      "surface": "lab_data_exclusion",
+      "source_files": ["src/senaite/core/permissions/sample/permissions.py", "src/senaite/core/permissions/analysis/permissions.py"],
+      "evidence_tokens": ["FieldEditClientSampleID", "FieldEditSampler", "EditResults", "ViewResults"],
+      "helper_coverage": "COVERED_BY_ASSERT_NO_LAB_DATA_FIELDS",
+      "mutation_surface": false
+    }
+  ],
+  "next_build": {
+    "id": "SENAITE_SOURCE_BOUNDARY_REVIEW",
+    "scope": "decide whether source-backed runtime surfaces should remain documentation-only until a sandbox exists",
+    "forbidden": [
+      "live SENAITE contact",
+      "JSON API calls",
+      "Plone user or group mutation",
+      "client/contact mutation",
+      "sample, instrument, biospecimen, patient, result, or report data handling"
+    ]
+  }
+}

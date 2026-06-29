@@ -1,0 +1,163 @@
+{
+  "schema": "RFIC_OPENELIS_SOURCE_SPEC_MATRIX_V1",
+  "status": "SOURCE_BACKED_MATRIX",
+  "source": {
+    "core_repo": "https://github.com/DIGI-UW/OpenELIS-Global-2",
+    "captured_head": "8af0bf8fcbda18baff0ed651ce80216fa64834a5",
+    "license": "MPL-2.0",
+    "source_copied_into_repo": false
+  },
+  "features": [
+    {
+      "id": "OE-F01",
+      "surface": "spring_security_filter_chain_declaration",
+      "source_file": "src/main/java/org/openelisglobal/security/SecurityConfig.java",
+      "behavior_signal": "Activates Spring Security for the whole application and enables @PreAuthorize/@PostAuthorize annotations globally; every endpoint is subject to this configuration.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "COVERED_BY_ROLE_MAPPING",
+      "boundary": "Helper must NOT evaluate runtime HttpSecurity DSL state, determine which filter chain matched a live request, or bypass the prePostEnabled flag."
+    },
+    {
+      "id": "OE-F02",
+      "surface": "open_page_login_page_url_allowlists",
+      "source_file": "src/main/java/org/openelisglobal/security/SecurityConfig.java",
+      "behavior_signal": "Open-page URL patterns are exempted from authentication; the REST analyzer bridge endpoints (/rest/**) are NOT in this list and require Basic Auth or form login.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "PARTIAL_REVIEW_NOTE",
+      "boundary": "Helper must NOT claim a path is publicly accessible based only on naming - only paths listed in OPEN_PAGES/LOGIN_PAGES/RESOURCE_PAGES are exempt."
+    },
+    {
+      "id": "OE-F03",
+      "surface": "custom_user_details_service",
+      "source_file": "src/main/java/org/openelisglobal/security/login/CustomUserDetailsService.java",
+      "behavior_signal": "Loads user from LoginUser entity; derives Spring GrantedAuthority list from role names via RoleService/UserRoleService; checks disabled/locked/passwordExpired flags at authentication time.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "COVERED_BY_USER_LIFECYCLE_MAPPING",
+      "boundary": "Helper must NOT return live account-state (disabled/locked/credentialsExpired) - these are runtime DB reads."
+    },
+    {
+      "id": "OE-F04",
+      "surface": "role_authority_normalization",
+      "source_file": "src/main/java/org/openelisglobal/security/login/CustomUserDetailsService.java",
+      "behavior_signal": "Canonical ROLE_* authority strings used in hasRole() checks are derived here; Global Administrator also gets alias ROLE_ADMIN. All other roles normalized to ROLE_<UPPER_UNDERSCORE>.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "COVERED_BY_ROLE_MAPPING",
+      "boundary": "Helper must NOT assume a role name maps to ROLE_ADMIN unless it is exactly 'Global Administrator'."
+    },
+    {
+      "id": "OE-F05",
+      "surface": "saml2_keycloak_sso_filter_chain",
+      "source_file": "src/main/java/org/openelisglobal/security/SecurityConfig.java",
+      "behavior_signal": "SAML assertions are parsed for a 'Role' attribute prefixed 'oeg-'; each value is split on '-' to extract role name and lab-unit suffix and then normalized to the same ROLE_* strings as form login, ensuring @PreAuthorize works identically for SSO users.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "PARTIAL_REVIEW_NOTE",
+      "boundary": "Helper must NOT attempt to parse or validate live SAML assertions or IdP metadata; IDP configuration is runtime-only."
+    },
+    {
+      "id": "OE-F06",
+      "surface": "oauth2_oidc_login_filter_chain",
+      "source_file": "src/main/java/org/openelisglobal/security/SecurityConfig.java",
+      "behavior_signal": "Conditional OIDC filter chain activated when org.itech.login.oauth=true; uses ClientRegistrations.fromOidcIssuerLocation(); logout via OidcClientInitiatedLogoutSuccessHandler.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "NOT_COVERED",
+      "boundary": "Helper must NOT read or expose clientSecret, OIDC issuer URLs, or token endpoint responses - these are live runtime credentials."
+    },
+    {
+      "id": "OE-F07",
+      "surface": "x509_client_certificate_filter_chain",
+      "source_file": "src/main/java/org/openelisglobal/security/SecurityConfig.java",
+      "behavior_signal": "Optional certificate-auth chain extracts CN from client cert as username; activated via org.itech.login.certificate=true property; still routes through UserDetailsService.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "NOT_COVERED",
+      "boundary": "Helper must NOT read or enumerate client certificate stores, private keys, or TLS session data."
+    },
+    {
+      "id": "OE-F08",
+      "surface": "http_basic_auth_filter_chain_rest_analyzer_bridge",
+      "source_file": "src/main/java/org/openelisglobal/security/SecurityConfig.java",
+      "behavior_signal": "@Order(1) chain matches analyzer/REST requests that present Basic auth credentials; uses BasicAuthFilter to populate UserSessionData and permitted-pages set from role-module table.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "COVERED_BY_API_SURFACE_MAPPING",
+      "boundary": "Helper must NOT extract or store Basic auth credentials from live requests or configuration files."
+    },
+    {
+      "id": "OE-F09",
+      "surface": "bcrypt_password_hashing_generation",
+      "source_file": "src/main/java/org/openelisglobal/security/PasswordUtil.java",
+      "behavior_signal": "Passwords are hashed with BCrypt work factor 12; password generation uses SecureRandom over ALPHA+NUMERIC+SPECIAL_CHARS charset of 12 characters.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "NOT_COVERED",
+      "boundary": "Helper must NOT return plaintext passwords, hash values, or regenerate BCrypt hashes from any input."
+    },
+    {
+      "id": "OE-F10",
+      "surface": "login_failure_handler",
+      "source_file": "src/main/java/org/openelisglobal/security/login/CustomAuthenticationFailureHandler.java",
+      "behavior_signal": "UsernameNotFound and BadCredentials return the same generic error to prevent user enumeration via error message; Disabled/Locked/CredentialsExpired return specific codes that could reveal account status if surfaced verbosely.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "PARTIAL_REVIEW_NOTE",
+      "boundary": "Helper must NOT infer whether a username exists from error-code mappings or disclose account lock/disable status to unauthenticated callers."
+    },
+    {
+      "id": "OE-F11",
+      "surface": "permission_module_per_role_crud_flags",
+      "source_file": "src/main/java/org/openelisglobal/systemusermodule/valueholder/PermissionModule.java",
+      "behavior_signal": "Fine-grained module-level permissions are stored per role (system_role_module table) and loaded at login to build the permitted-pages set; separate from Spring ROLE_* authorities.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "COVERED_BY_PERMISSION_MODULE_MAPPING",
+      "boundary": "Helper must NOT return live permitted-pages sets for a specific user - these depend on runtime DB state of role-module assignments."
+    },
+    {
+      "id": "OE-F12",
+      "surface": "xss_input_validation_filter",
+      "source_file": "src/main/java/org/openelisglobal/security/SecurityFilter.java",
+      "behavior_signal": "POST requests and URIs containing 'Update' or 'Save' are scanned for <script> tags; suspected attacks are logged and redirected to Dashboard rather than blocked with 4xx - no hard rejection of payload.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "NOT_COVERED",
+      "boundary": "Helper must NOT bypass or comment on the adequacy of this XSS filter; runtime input scanning is outside IAM scope."
+    },
+    {
+      "id": "OE-F13",
+      "surface": "default_admin_user_bootstrap",
+      "source_file": "src/main/java/org/openelisglobal/config/CreateAdminUserTask.java",
+      "behavior_signal": "A @PostConstruct task seeds the default admin account (username 'admin') if no admin exists yet; password read from adminPassword.txt file; account flagged isAdmin=YES at creation.",
+      "security_sensitive": true,
+      "mutation_surface": true,
+      "helper_coverage": "COVERED_BY_ADMIN_BOOTSTRAP_SURFACE",
+      "boundary": "Helper must NOT read or expose the content of adminPassword.txt or suggest credentials for the default admin account."
+    },
+    {
+      "id": "OE-F14",
+      "surface": "iauthorization_action_constants",
+      "source_file": "src/main/java/org/openelisglobal/common/security/IAuthorizationActionConstants.java",
+      "behavior_signal": "String constants (read/update/edit/create/copy/delete/updateTestComponentTestResult) govern which action a user may perform on a module; used alongside the PermissionModule hasSelect/hasAdd/hasUpdate/hasDelete flags to authorize lab workflow actions.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "COVERED_BY_ACTION_CONSTANT_MAPPING",
+      "boundary": "Helper must NOT infer runtime authorization decisions from these constants alone - runtime checks combine them with the role-module DB state."
+    }
+  ],
+  "next_build": {
+    "id": "OPENELIS_SOURCE_BOUNDARY_REVIEW",
+    "scope": "decide whether source-backed runtime surfaces should remain documentation-only until a sandbox exists",
+    "forbidden": [
+      "live OpenELIS contact",
+      "REST or analyzer bridge API calls",
+      "OpenELIS user, group, or role mutation",
+      "OIDC, SAML, X.509, or login flow execution",
+      "sample, specimen, analysis, patient, result, or report data handling"
+    ]
+  }
+}

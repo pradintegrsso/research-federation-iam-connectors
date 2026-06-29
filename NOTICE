@@ -1,0 +1,22 @@
+Research Federation IAM Connectors
+Copyright 2026 Pradeep Thiyagarajan
+
+This product's original work is licensed under the Apache License, Version 2.0
+(see LICENSE).
+
+Third-party / source-mapped material — NOT covered by the Apache-2.0 license
+above and retaining its own upstream license:
+
+- connectors/redmine/source_scaffold/  — Redmine plugin scaffold extracted from
+  the local prior corpus; carries its upstream license.
+- connectors/limesurvey/upstream_source/AuthHelmholtzAAI/  — upstream LimeSurvey
+  plugin source; carries its own LICENSE file in that directory.
+
+This repository also *describes* (source-maps, without copying code) several
+public upstream projects under their own licenses, including SENAITE (GPL-2.0),
+Baobab LIMS (GPL-3.0), OpenELIS Global 2 (MPL-2.0), iSkyLIMS (GPL-3.0), and the
+KIT-SCC/AarcEntitlement reference implementation (MIT). Source-spec matrices cite
+those projects and their pinned commits; no upstream source is vendored for them.
+
+This software is unofficial and not affiliated with AARC, GÉANT, eduGAIN, REFEDS,
+HIFIS, Helmholtz, KIT, or any federation operator. See DISCLAIMER.md.

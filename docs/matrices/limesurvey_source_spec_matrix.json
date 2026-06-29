@@ -1,0 +1,115 @@
+{
+  "schema": "RFIC_LIMESURVEY_SOURCE_SPEC_MATRIX_V1",
+  "status": "SOURCE_BACKED_MATRIX",
+  "source": {
+    "path": "connectors/limesurvey/upstream_source/AuthHelmholtzAAI",
+    "upstream_url": "https://codebase.helmholtz.cloud/hifis/cloud/si/services/limesurvey/AuthHelmholtzAAI.git",
+    "captured_head": "d44eacee6c944211594d5acab172bf08a61b8b76",
+    "license": "MIT"
+  },
+  "features": [
+    {
+      "id": "LS-F01",
+      "surface": "oidc_client_settings",
+      "source_files": ["AuthHelmholtzAAI.php", "composer.json"],
+      "evidence_tokens": ["oidc_issuer", "oidc_client_id", "oidc_client_secret", "oidc_redirect_uri", "oidc_http_proxy", "Jumbojett\\OpenIDConnectClient"],
+      "helper_coverage": "COVERED_BY_MATCH_REQUIRED_ENTITLEMENTS",
+      "mutation_surface": false
+    },
+    {
+      "id": "LS-F02",
+      "surface": "oidc_login_flow",
+      "source_files": ["AuthHelmholtzAAI.php"],
+      "evidence_tokens": ["afterLoginFormSubmit", "beforeLogin", "newUserSession", "access_token", "requestUserInfo"],
+      "helper_coverage": "COVERED_BY_DERIVE_LOCAL_GROUP",
+      "mutation_surface": false
+    },
+    {
+      "id": "LS-F03",
+      "surface": "claim_configuration",
+      "source_files": ["AuthHelmholtzAAI.php"],
+      "evidence_tokens": ["authuser_id", "authuser_entitlements", "authuser_display_name", "authuser_email", "authuser_email_verified", "authuser_email_dummy"],
+      "helper_coverage": "COVERED_BY_BUILD_ADMIN_USER_CLAIM_CONFIG",
+      "mutation_surface": false
+    },
+    {
+      "id": "LS-F04",
+      "surface": "entitlement_authorization",
+      "source_files": ["AuthHelmholtzAAI.php"],
+      "evidence_tokens": ["required_entitlements", "array_intersect", "explode('#', $userEntitlement)[0]"],
+      "helper_coverage": "NOT_COVERED",
+      "mutation_surface": false
+    },
+    {
+      "id": "LS-F05",
+      "surface": "local_group_derivation",
+      "source_files": ["AuthHelmholtzAAI.php"],
+      "evidence_tokens": ["local_groups", "substr(stristr($matchingEntitlement, \":group:\"), 7)"],
+      "helper_coverage": "NOT_COVERED",
+      "mutation_surface": false
+    },
+    {
+      "id": "LS-F06",
+      "surface": "jit_user_creation",
+      "source_files": ["AuthHelmholtzAAI.php"],
+      "evidence_tokens": ["auto_create_user", "createUser", "permission_create_survey", "password_hash"],
+      "helper_coverage": "PLANNING_HELPER_PLAN_ADMIN_PROVISIONING",
+      "mutation_surface": true
+    },
+    {
+      "id": "LS-F07",
+      "surface": "group_creation_and_reflection",
+      "source_files": ["AuthHelmholtzAAI.php"],
+      "evidence_tokens": ["createUserGroups", "reflectUserInGroups", "addUserGroup", "addUserInGroup", "removeUserInGroup"],
+      "helper_coverage": "PLANNING_HELPER_PLAN_GROUP_REFLECTION",
+      "mutation_surface": true
+    },
+    {
+      "id": "LS-F08",
+      "surface": "soft_deprovisioning",
+      "source_files": ["AuthHelmholtzAAI.php"],
+      "evidence_tokens": ["deprovision_user", "afterFailedLoginAttempt", "deprovisionUser", "Unauthorized Users"],
+      "helper_coverage": "PLANNING_HELPER_PLAN_SOFT_DEPROVISIONING",
+      "mutation_surface": true
+    },
+    {
+      "id": "LS-F09",
+      "surface": "remote_control_token_auth",
+      "source_files": ["AuthHelmholtzAAI.php", "README.md"],
+      "evidence_tokens": ["allow_remote_control_auth", "remoteControlLogin", "access_token", "Remote-API (LSRC2)"],
+      "helper_coverage": "NOT_COVERED",
+      "mutation_surface": false,
+      "security_sensitive": true
+    },
+    {
+      "id": "LS-F10",
+      "surface": "logout_token_revocation",
+      "source_files": ["AuthHelmholtzAAI.php"],
+      "evidence_tokens": ["revoke_oauth_token", "beforeLogout", "revokeToken", "single-logout"],
+      "helper_coverage": "NOT_COVERED",
+      "mutation_surface": false,
+      "security_sensitive": true
+    },
+    {
+      "id": "LS-F11",
+      "surface": "theme_permission_assignment",
+      "source_files": ["AuthHelmholtzAAI.php", "README.md"],
+      "evidence_tokens": ["auto_assign_themes", "assignThemes", "template", "survey themes"],
+      "helper_coverage": "NOT_COVERED",
+      "mutation_surface": true
+    },
+    {
+      "id": "LS-F12",
+      "surface": "version_compatibility",
+      "source_files": ["config.xml", "README.md"],
+      "evidence_tokens": ["<version>3.0</version>", "<version>4.0</version>", "<version>5.0</version>", "<version>6.0</version>", "3.26.0", "4.5.0"],
+      "helper_coverage": "NOT_COVERED",
+      "mutation_surface": false
+    }
+  ],
+  "next_build": {
+    "id": "LIMESURVEY_RUNTIME_BOUNDARY_REVIEW",
+    "scope": "decide whether any security-sensitive runtime surfaces should ever be modeled beyond source-backed documentation",
+    "forbidden": ["live LimeSurvey contact", "OIDC token handling", "RemoteControl authentication", "group/user mutation", "survey response handling"]
+  }
+}

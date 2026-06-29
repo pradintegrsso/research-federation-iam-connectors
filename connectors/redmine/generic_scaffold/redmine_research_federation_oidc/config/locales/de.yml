@@ -1,0 +1,22 @@
+de:
+  label_research_federation_oidc: "Forschungsföderation Anmeldung"
+
+  label_research_federation_oidc_login: "Anmeldung über Forschungsföderation"
+  label_research_federation_oidc_or: "— oder —"
+
+  label_research_federation_oidc_enabled: "Anmeldung über Forschungsföderation aktivieren"
+  label_research_federation_oidc_issuer: "OIDC-Issuer-URL"
+  label_research_federation_oidc_issuer_info: "Erforderlich. Die Issuer-URL des OpenID-Providers Ihrer Föderation. Die Endpunkte werden per Discovery aus dieser URL ermittelt."
+  label_research_federation_oidc_issuer_example: "Beispiel-Issuer (durch eigenen ersetzen):"
+  label_research_federation_oidc_entitlement_namespace: "Entitlement-Namespace"
+  label_research_federation_oidc_entitlement_namespace_info: "Der AARC-G069-Namespace, der in urn:geant:<NAMESPACE>:group:...-Entitlements Ihrer Föderation verwendet wird."
+  label_research_federation_oidc_auto_registration: "Neue Benutzer automatisch registrieren (Just-in-time-Bereitstellung)"
+  label_research_federation_oidc_allowed_domains: "Erlaubte E-Mail-Domänen"
+  label_research_federation_oidc_allowed_domains_info: "Kommagetrennt. Leer lassen, um alle Domänen zuzulassen."
+  label_research_federation_oidc_sync_groups: "Gruppen aus Entitlements synchronisieren"
+  label_research_federation_oidc_managed_group_prefix: "Verwaltetes Gruppenpräfix"
+  label_research_federation_oidc_env_note: "OIDC-Client-Zugangsdaten werden über Umgebungsvariablen konfiguriert:"
+
+  error_research_federation_oidc_no_auth_data: "Keine Authentifizierungsdaten von der Föderation erhalten."
+  error_research_federation_oidc_provision_failed: "Konto konnte nicht erstellt oder gefunden werden. Bitte kontaktieren Sie einen Administrator."
+  error_research_federation_oidc_auth_failed: "Authentifizierung fehlgeschlagen: %{message}. Bitte versuchen Sie es erneut."

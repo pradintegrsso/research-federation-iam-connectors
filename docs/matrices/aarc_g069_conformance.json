@@ -1,0 +1,49 @@
+{
+  "schema": "RFIC_AARC_G069_CONFORMANCE_V1",
+  "status": "SOURCE_BACKED_CONFORMANCE",
+  "spec": {
+    "guideline": "AARC-G069",
+    "title": "Guidelines for expressing group membership and role information",
+    "url": "https://aarc-community.org/guidelines/aarc-g069/",
+    "syntax": "urn:geant:<NAMESPACE>:group:<GROUP>[:<SUBGROUP>...][:role=<ROLE>]#<AUTHORITY>"
+  },
+  "reference_implementation": {
+    "repo": "https://github.com/KIT-SCC/AarcEntitlement",
+    "captured_head": "268cc8b37ad1c1072c9bfb95bb0c5356a75efea9",
+    "license": "MIT",
+    "source_copied_into_repo": false,
+    "note": "Example URN strings below are quoted verbatim from this reference implementation (examples.py / README.rst / test_entitlements.py). The namespace argument is this repo's test configuration, not part of the quoted string."
+  },
+  "subject": {
+    "module": "research_federation_iam.claims",
+    "function": "parse_entitlement",
+    "default_namespace": "helmholtz.de"
+  },
+  "documented_behaviour": [
+    "The parser matches canonical AARC-G069 group URNs that carry a '#<AUTHORITY>' component.",
+    "Role is extracted from any ':role=<ROLE>' segment; remaining segments form the group_path.",
+    "Sub-namespace segments before the literal 'group:' keyword must be supplied as part of entitlement_namespace (e.g. 'h-df.de:kit'); they are not auto-discovered.",
+    "An entitlement without a '#<AUTHORITY>' component is treated as non-matching by the current parser (conservative boundary).",
+    "Namespaces other than 'urn:geant:<configured-namespace>' (e.g. 'urn:nid:...') are out of scope and return no match.",
+    "Group names are kept verbatim; percent-encoded octets are not decoded by this layer."
+  ],
+  "cases": [
+    {"id": "G069-C01", "input": "urn:geant:h-df.de:group:aai-admin#unity.helmholtz-data-federation.de", "namespace": "h-df.de", "expect_match": true, "expect_group_path": "aai-admin", "expect_role": null, "source": "examples.py"},
+    {"id": "G069-C02", "input": "urn:geant:h-df.de:group:aai-admin#backupserver.used.for.developmt.de", "namespace": "h-df.de", "expect_match": true, "expect_group_path": "aai-admin", "expect_role": null, "source": "examples.py"},
+    {"id": "G069-C03", "input": "urn:geant:h-df.de:group:aai-admin:role=admin#unity.helmholtz-data-federation.de", "namespace": "h-df.de", "expect_match": true, "expect_group_path": "aai-admin", "expect_role": "admin", "source": "examples.py"},
+    {"id": "G069-C04", "input": "urn:geant:h-df.de:group:aai-admin:role=member#backupserver.used.for.developmt.de", "namespace": "h-df.de", "expect_match": true, "expect_group_path": "aai-admin", "expect_role": "member", "source": "examples.py"},
+    {"id": "G069-C05", "input": "urn:geant:h-df.de:group:aai-admin:role=member#unity.helmholtz-data-federation.de", "namespace": "h-df.de", "expect_match": true, "expect_group_path": "aai-admin", "expect_role": "member", "source": "examples.py"},
+    {"id": "G069-C06", "input": "urn:geant:h-df.de:group:aai-admin:special-admins#unity.helmholtz-data-federation.de", "namespace": "h-df.de", "expect_match": true, "expect_group_path": "aai-admin:special-admins", "expect_role": null, "source": "examples.py"},
+    {"id": "G069-C07", "input": "urn:geant:h-df.de:group:aai-admin:special-admins:role=admin#backupserver.used.for.developmt.de", "namespace": "h-df.de", "expect_match": true, "expect_group_path": "aai-admin:special-admins", "expect_role": "admin", "source": "examples.py"},
+    {"id": "G069-C08", "input": "urn:geant:h-df.de:group:aai-admin:testgroup:special-admins#backupserver.used.for.developmt.de", "namespace": "h-df.de", "expect_match": true, "expect_group_path": "aai-admin:testgroup:special-admins", "expect_role": null, "source": "examples.py"},
+    {"id": "G069-C09", "input": "urn:geant:h-df.de:group:aai-admin", "namespace": "h-df.de", "expect_match": false, "expect_group_path": null, "expect_role": null, "source": "README.rst", "boundary": "no '#<AUTHORITY>' component -> non-matching by current parser"},
+    {"id": "G069-C10", "input": "urn:nid:example.org:group:Minun%20Ryhm%C3%A4ni", "namespace": "example.org", "expect_match": false, "expect_group_path": null, "expect_role": null, "source": "README.rst", "boundary": "non-urn:geant namespace (urn:nid) is out of scope"},
+    {"id": "G069-C11", "input": "urn:geant:h-df.de:group:aai-admin:role=admin#unity.helmholtz-data-federation.de", "namespace": "helmholtz.de", "expect_match": false, "expect_group_path": null, "expect_role": null, "source": "examples.py", "boundary": "default namespace 'helmholtz.de' must not match an 'h-df.de' URN -> proves namespace isolation / configurability"}
+  ],
+  "non_claims": [
+    "This is not an OpenID Connect or SAML conformance certification.",
+    "This repository is not a certified relying party or identity provider.",
+    "This conformance set validates only this repo's entitlement-parsing layer against verbatim example URNs from a public MIT reference implementation.",
+    "No affiliation with AARC, GEANT, HIFIS, Helmholtz, or KIT is claimed or implied."
+  ]
+}

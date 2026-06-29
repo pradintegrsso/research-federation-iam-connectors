@@ -1,0 +1,22 @@
+en:
+  label_research_federation_oidc: "Research Federation Login"
+
+  label_research_federation_oidc_login: "Login with Research Federation"
+  label_research_federation_oidc_or: "— or —"
+
+  label_research_federation_oidc_enabled: "Enable Research Federation login"
+  label_research_federation_oidc_issuer: "OIDC issuer URL"
+  label_research_federation_oidc_issuer_info: "Required. The issuer URL of your federation's OpenID Provider. Discovery resolves the endpoints from this URL."
+  label_research_federation_oidc_issuer_example: "Example issuer (replace with your own):"
+  label_research_federation_oidc_entitlement_namespace: "Entitlement namespace"
+  label_research_federation_oidc_entitlement_namespace_info: "The AARC-G069 namespace used in urn:geant:<NAMESPACE>:group:... entitlements for your federation."
+  label_research_federation_oidc_auto_registration: "Auto-register new users (just-in-time provisioning)"
+  label_research_federation_oidc_allowed_domains: "Allowed email domains"
+  label_research_federation_oidc_allowed_domains_info: "Comma-separated. Leave blank to allow all domains."
+  label_research_federation_oidc_sync_groups: "Sync groups from entitlements"
+  label_research_federation_oidc_managed_group_prefix: "Managed group prefix"
+  label_research_federation_oidc_env_note: "OIDC client credentials are configured via environment variables:"
+
+  error_research_federation_oidc_no_auth_data: "No authentication data was received from the federation."
+  error_research_federation_oidc_provision_failed: "Could not create or find your account. Please contact an administrator."
+  error_research_federation_oidc_auth_failed: "Authentication failed: %{message}. Please try again."

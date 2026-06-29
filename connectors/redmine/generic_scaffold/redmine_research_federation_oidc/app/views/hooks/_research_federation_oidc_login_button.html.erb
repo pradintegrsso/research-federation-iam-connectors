@@ -1,0 +1,13 @@
+<% if Setting.plugin_redmine_research_federation_oidc['enabled'] %>
+  <div class="research-federation-oidc-login">
+    <p class="research-federation-oidc-separator"><%= l(:label_research_federation_oidc_or) %></p>
+    <%# POST form carrying the Rails CSRF token. This must never become a link
+        or a server-side redirect to /auth/, which would reopen the login CSRF
+        class addressed by POST-only request handling. %>
+    <%= button_to l(:label_research_federation_oidc_login),
+                  '/auth/research_federation',
+                  method: :post,
+                  data: { turbo: false },
+                  class: 'research-federation-oidc-button' %>
+  </div>
+<% end %>

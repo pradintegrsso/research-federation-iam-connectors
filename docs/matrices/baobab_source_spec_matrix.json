@@ -1,0 +1,163 @@
+{
+  "schema": "RFIC_BAOBAB_SOURCE_SPEC_MATRIX_V1",
+  "status": "SOURCE_BACKED_MATRIX",
+  "source": {
+    "core_repo": "https://github.com/BaobabLims/baobab.lims",
+    "captured_head": "78e27463bf20b22af14ea52de70d39c2f69551cb",
+    "license": "GPL-3.0-only",
+    "source_copied_into_repo": false
+  },
+  "features": [
+    {
+      "id": "BB-F01",
+      "surface": "Custom BAOBAB permission constants (permissions.py)",
+      "source_file": "baobab/lims/permissions.py",
+      "behavior_signal": "Defines the full set of BAOBAB-namespaced Plone permission strings; these are the guard permissions used in workflow transitions and rolemap.xml. Any entitlement mapping must reference these string identifiers exactly.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "COVERED_BY_permission_vocab_table",
+      "boundary": "Helper must not fabricate permission names; must not infer that holding one BAOBAB permission implies another; no runtime check possible offline."
+    },
+    {
+      "id": "BB-F02",
+      "surface": "Role declaration and permission-to-role grant (rolemap.xml)",
+      "source_file": "baobab/lims/profiles/default/rolemap.xml",
+      "behavior_signal": "Declares nine roles and maps three BAOBAB permissions to them; 'acquire=False' on ReceiveShipment and ShowSharableSamples means these are not inherited from parent containers. EMS role is the only grantee of ShowSharableSamples.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "COVERED_BY_role_permission_matrix",
+      "boundary": "Helper must not suggest that Client or Analyst can receive shipments unless explicitly mapped; must not infer acquisition semantics without reading 'acquire' attribute."
+    },
+    {
+      "id": "BB-F03",
+      "surface": "Biospecimen sample workflow per-state role-permission matrix (bika_sample_workflow.csv)",
+      "source_file": "baobab/lims/profiles/default/workflow_csv/bika_sample_workflow.csv",
+      "behavior_signal": "Encodes per-state, per-role access for View, Modify, and BAOBAB/BIKA permissions across Analyst, LabClerk, LabManager, Preserver, Sampler, SamplingCoordinator columns; Anonymous=N on all sensitive rows. 'BAOBAB: Due Sample' gated to LabClerk and LabManager only.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "COVERED_BY_workflow_state_role_matrix",
+      "boundary": "Helper must not flatten state-specific grants; View in 'expired' state is Manager+LabManager only. State context is mandatory."
+    },
+    {
+      "id": "BB-F04",
+      "surface": "Project workflow XML-format permission-role maps (bika_project_workflow/definition.xml)",
+      "source_file": "baobab/lims/profiles/default/workflows/bika_project_workflow/definition.xml",
+      "behavior_signal": "Project objects in 'active' state restrict Modify to LabClerk, Manager, LabManager, Owner; Client and EMS have View+Access but not Modify. acquire=False means no parent-container fallback. Analyst has View but not Modify.",
+      "security_sensitive": true,
+      "mutation_surface": true,
+      "helper_coverage": "COVERED_BY_workflow_state_role_matrix",
+      "boundary": "Helper must not claim Client can modify projects; must respect acquired=False semantics."
+    },
+    {
+      "id": "BB-F05",
+      "surface": "Kit assembly workflow ManageKits guard permission on transitions",
+      "source_file": "baobab/lims/profiles/default/workflow_csv/bika_kit_assembly_workflow.csv",
+      "behavior_signal": "Three kit lifecycle transitions (ship, receive_kit, process) all guarded by 'BAOBAB: Manage Kits'; no role column granting that permission is listed in local rolemap.xml. An entitlement helper must note this gap.",
+      "security_sensitive": true,
+      "mutation_surface": true,
+      "helper_coverage": "PARTIAL_REVIEW_NOTE",
+      "boundary": "Helper must not assert which roles hold ManageKits without reading upstream bika.lims rolemap; must not approve a kit transition without runtime guard evaluation."
+    },
+    {
+      "id": "BB-F06",
+      "surface": "Inventory order workflow Dispatch/Receive/Store guard permissions",
+      "source_file": "baobab/lims/profiles/default/workflow_csv/bika_inventory_order_workflow.csv",
+      "behavior_signal": "Three separate permissions gate inventory order state transitions; defined in permissions.py and not listed in local rolemap.xml permission grants.",
+      "security_sensitive": true,
+      "mutation_surface": true,
+      "helper_coverage": "PARTIAL_REVIEW_NOTE",
+      "boundary": "Helper must not claim any role can dispatch/receive/store orders without upstream grant verification."
+    },
+    {
+      "id": "BB-F07",
+      "surface": "Shipment workflow ManageShipments and Client Receive Shipment guard (bika_shipments_workflow.csv)",
+      "source_file": "baobab/lims/profiles/default/workflow_csv/bika_shipments_workflow.csv",
+      "behavior_signal": "dispatch_shipment transition guarded by 'BAOBAB: Manage Shipments' which is granted to Client+LabClerk+LabManager+Manager in rolemap.xml (acquire=True); Client role can dispatch shipments, a cross-tenant mutation surface.",
+      "security_sensitive": true,
+      "mutation_surface": true,
+      "helper_coverage": "COVERED_BY_role_permission_matrix",
+      "boundary": "Helper must not evaluate whether a specific Client user can dispatch without verifying local role assignment on the content object; must flag Client mutation surface in shipment context."
+    },
+    {
+      "id": "BB-F08",
+      "surface": "EMS role ISharableSample content filter in BiospecimensView",
+      "source_file": "baobab/lims/browser/biospecimens/biospecimens.py",
+      "behavior_signal": "EMS (External Management System) role sees only biospecimens marked as ISharableSample; other roles see all samples. Data-plane visibility gate in Python view logic, invisible to rolemap/workflow analysis alone.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "NOT_COVERED",
+      "boundary": "Helper must not claim EMS can see all biospecimens; must warn that EMS visibility is scoped to ISharableSample-marked objects only, verified at runtime."
+    },
+    {
+      "id": "BB-F09",
+      "surface": "Role-based dashboard redirect on login (bika-frontpage.py)",
+      "source_file": "baobab/lims/browser/bika-frontpage.py",
+      "behavior_signal": "Post-login routing is role-driven: Manager/LabManager to dashboard; Sampler/SampleCoordinator to samples-due queue. Role enumeration via ploneapi.user.get_roles().",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "NOT_COVERED",
+      "boundary": "Helper must not infer role membership from navigation behavior; must not reproduce the dashboard redirect logic as an authorization decision."
+    },
+    {
+      "id": "BB-F10",
+      "surface": "JSON API Unauthorized guard on portal-type create/update/delete",
+      "source_file": "baobab/lims/jsonapi/api.py",
+      "behavior_signal": "REST API surface raises AccessControl.Unauthorized and maps it to HTTP 401; mutation types include StorageUnit, ManagedStorage, UnmanagedStorage, Project. Relies on Plone session/basic-auth.",
+      "security_sensitive": true,
+      "mutation_surface": true,
+      "helper_coverage": "NOT_COVERED",
+      "boundary": "Helper must not advise on API access without noting that auth is Plone-session-based and permission checks are runtime Zope security."
+    },
+    {
+      "id": "BB-F11",
+      "surface": "plone.protect.CheckAuthenticator CSRF guard on workflow actions",
+      "source_file": "baobab/lims/browser/biospecimen/workflow.py",
+      "behavior_signal": "All workflow action form submissions in BiospecimenWorkflowAction call CheckAuthenticator to validate the CSRF authenticator token.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "NOT_COVERED",
+      "boundary": "Helper must not suggest bypassing CheckAuthenticator; must not assume workflow transitions can be triggered without a valid Plone authenticator token."
+    },
+    {
+      "id": "BB-F12",
+      "surface": "Audit log AuditUser and ItemType fields with AccessControl security manager check",
+      "source_file": "baobab/lims/browser/auditlogs/auditlog.py",
+      "behavior_signal": "AuditLog records who performed an action (AuditUser, AuditDate, ItemType). View imports getSecurityManager and uses AddPortalContent for row-level edit gating.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "NOT_COVERED",
+      "boundary": "Helper must never suggest that AuditLog records are editable by non-manager roles; must not expose AuditUser identity as an entitlement signal."
+    },
+    {
+      "id": "BB-F13",
+      "surface": "Biospecimen content type ClassSecurityInfo with CMFCore read/write permissions",
+      "source_file": "baobab/lims/content/biospecimen.py",
+      "behavior_signal": "Biospecimen Archetypes schema fields carry read_permission=View and write_permission=ModifyPortalContent at schema level; ClassSecurityInfo provides method-level Zope security declarations. SubjectID field is searchable patient-linkage data.",
+      "security_sensitive": true,
+      "mutation_surface": true,
+      "helper_coverage": "PARTIAL_REVIEW_NOTE",
+      "boundary": "Helper must not claim SubjectID (patient identifier) is writable by Analyst in received state; must note that field-level ClassSecurityInfo may add additional method-level restrictions."
+    },
+    {
+      "id": "BB-F14",
+      "surface": "Client-scoped project listing content filter path restriction (client/projects.py)",
+      "source_file": "baobab/lims/browser/client/projects.py",
+      "behavior_signal": "ClientProjectsView restricts catalog queries to the current Client object's physical path, enforcing tenant isolation at the view layer. Cross-client project enumeration is prevented by path scope.",
+      "security_sensitive": true,
+      "mutation_surface": false,
+      "helper_coverage": "NOT_COVERED",
+      "boundary": "Helper must not suggest cross-client project queries; must flag that Client role isolation is path-based and enforced at view layer, not workflow permission layer."
+    }
+  ],
+  "next_build": {
+    "id": "BAOBAB_SOURCE_BOUNDARY_REVIEW",
+    "scope": "decide whether source-backed runtime surfaces should remain documentation-only until a sandbox exists",
+    "forbidden": [
+      "live Baobab contact",
+      "Bika JSON API calls",
+      "Plone user, group, or role mutation",
+      "workflow transition execution",
+      "biospecimen, sample, subject, storage, kit, inventory order, shipment, or audit-log data handling"
+    ]
+  }
+}

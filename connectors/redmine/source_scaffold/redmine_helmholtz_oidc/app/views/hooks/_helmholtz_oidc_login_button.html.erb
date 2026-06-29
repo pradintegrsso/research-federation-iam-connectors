@@ -1,0 +1,11 @@
+<% if Setting.plugin_redmine_helmholtz_oidc['enabled'] %>
+  <div class="helmholtz-oidc-login">
+    <p class="helmholtz-oidc-separator"><%= l(:label_helmholtz_oidc_or) %></p>
+    <%# MP04/SEC01/FP15: POST form with CSRF token. NEVER a link. NEVER redirect_to /auth/. %>
+    <%= button_to l(:label_helmholtz_oidc_login),
+                  '/auth/helmholtz_aai',
+                  method: :post,
+                  data: { turbo: false },
+                  class: 'helmholtz-oidc-button' %>
+  </div>
+<% end %>

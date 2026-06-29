@@ -1,0 +1,21 @@
+de:
+  # Plugin name
+  label_helmholtz_oidc: "Helmholtz AAI Anmeldung"
+
+  # Login button
+  label_helmholtz_oidc_login: "Anmeldung mit Helmholtz AAI"
+  label_helmholtz_oidc_or: "— oder —"
+
+  # Settings
+  label_helmholtz_oidc_enabled: "Helmholtz AAI Anmeldung aktivieren"
+  label_helmholtz_oidc_auto_registration: "Neue Benutzer automatisch registrieren"
+  label_helmholtz_oidc_allowed_domains: "Erlaubte E-Mail-Domänen"
+  label_helmholtz_oidc_allowed_domains_info: "Kommagetrennt. Leer lassen, um alle Domänen zuzulassen."
+  label_helmholtz_oidc_sync_groups: "Gruppen aus Entitlements synchronisieren"
+  label_helmholtz_oidc_managed_group_prefix: "Verwaltetes Gruppenpräfix"
+  label_helmholtz_oidc_env_note: "OIDC-Client-Zugangsdaten werden über Umgebungsvariablen konfiguriert:"
+
+  # Errors
+  error_helmholtz_oidc_no_auth_data: "Keine Authentifizierungsdaten von Helmholtz AAI erhalten."
+  error_helmholtz_oidc_provision_failed: "Konto konnte nicht erstellt oder gefunden werden. Bitte kontaktieren Sie einen Administrator."
+  error_helmholtz_oidc_auth_failed: "Authentifizierung fehlgeschlagen: %{message}. Bitte versuchen Sie es erneut."

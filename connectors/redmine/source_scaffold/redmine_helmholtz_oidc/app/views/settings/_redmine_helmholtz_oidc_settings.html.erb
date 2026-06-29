@@ -1,0 +1,52 @@
+<table class="list">
+  <tr>
+    <td class="name"><label><%= l(:label_helmholtz_oidc_enabled) %></label></td>
+    <td class="value">
+      <%= hidden_field_tag 'settings[enabled]', 'false' %>
+      <%= check_box_tag 'settings[enabled]', 'true',
+          @settings['enabled'].to_s == 'true' %>
+    </td>
+  </tr>
+  <tr>
+    <td class="name"><label><%= l(:label_helmholtz_oidc_auto_registration) %></label></td>
+    <td class="value">
+      <%= hidden_field_tag 'settings[auto_registration]', 'false' %>
+      <%= check_box_tag 'settings[auto_registration]', 'true',
+          @settings['auto_registration'].to_s == 'true' %>
+    </td>
+  </tr>
+  <tr>
+    <td class="name"><label><%= l(:label_helmholtz_oidc_allowed_domains) %></label></td>
+    <td class="value">
+      <%= text_field_tag 'settings[allowed_domains]',
+          @settings['allowed_domains'],
+          size: 60 %>
+      <p class="info"><%= l(:label_helmholtz_oidc_allowed_domains_info) %></p>
+    </td>
+  </tr>
+  <tr>
+    <td class="name"><label><%= l(:label_helmholtz_oidc_sync_groups) %></label></td>
+    <td class="value">
+      <%= hidden_field_tag 'settings[sync_groups]', 'false' %>
+      <%= check_box_tag 'settings[sync_groups]', 'true',
+          @settings['sync_groups'].to_s == 'true' %>
+    </td>
+  </tr>
+  <tr>
+    <td class="name"><label><%= l(:label_helmholtz_oidc_managed_group_prefix) %></label></td>
+    <td class="value">
+      <%= text_field_tag 'settings[managed_group_prefix]',
+          @settings['managed_group_prefix'],
+          size: 30 %>
+    </td>
+  </tr>
+</table>
+
+<p class="info">
+  <%= l(:label_helmholtz_oidc_env_note) %>
+  <br/>
+  <code>HELMHOLTZ_CLIENT_ID</code>,
+  <code>HELMHOLTZ_CLIENT_SECRET</code>,
+  <code>HELMHOLTZ_REDIRECT_URI</code>,
+  <code>HELMHOLTZ_ISSUER</code> (optional)
+</p>
