@@ -21,7 +21,8 @@ Current release state:
 - JupyterHub, Redmine, Posit/Shiny, LimeSurvey, ILIAS, Efecte, EndNote, and four
   LIMS families are represented at source-mapped or helper level.
 - No live IdP, SP, federation, or production target validation is claimed.
-- Zenodo DOI is pending after the first tagged release.
+- Zenodo DOI exists after the `v0.3.0` public release: stable concept DOI
+  `10.5281/zenodo.21062249`; version DOI `10.5281/zenodo.21062250`.
 
 ## Roadmap Principles
 

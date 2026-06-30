@@ -1,10 +1,10 @@
 # Citation File Format -- https://citation-file-format.github.io/
-# NOTE (pre-publish): a Zenodo `doi` is added after the first public tagged
-# release. FAIR4RS context follows HIFIS research-software guidance
+# FAIR4RS context follows HIFIS research-software guidance
 # (https://github.com/hifis-net/awesome-rse-fair).
 cff-version: 1.2.0
 message: "If you use this software, please cite it using these metadata."
 title: "Research Federation IAM Connectors"
+doi: 10.5281/zenodo.21062249
 abstract: >-
   Unofficial connector patterns and offline implementation building blocks for
   consuming federated research-infrastructure identity signals (AARC-G069
