@@ -1,6 +1,6 @@
 # Redmine Connector Lane
 
-Status: `dual_scaffold_offline_checked`
+Status: `generic_scaffold_local_runtime_tested`
 
 This lane carries two Redmine OIDC plugin scaffolds:
 
@@ -10,9 +10,11 @@ This lane carries two Redmine OIDC plugin scaffolds:
    the public Redmine plugin + AARC-G069 pattern with every federation-specific
    value made configurable.
 
-Expected plugin behavior (both scaffolds):
+Expected plugin behavior:
 
-- OmniAuth OIDC login.
+- Redmine-route OIDC authorization-code login for the neutral generic scaffold.
+  The source scaffold still records its original OmniAuth middleware shape as
+  read-only provenance.
 - Just-in-time account provisioning where local policy allows it.
 - Durable account linking via a federation-issued subject key.
 - Managed Redmine group synchronization from parsed AARC-G069 entitlements.
@@ -47,19 +49,24 @@ Expected plugin behavior (both scaffolds):
     built from this setting (mirrors `claims.py`'s
     `DEFAULT_ENTITLEMENT_NAMESPACE` idea), not hard-coded.
   - `managed_group_prefix` — neutral default `fed-`.
-- Security invariants are preserved (re-authored, not copied): OmniAuth
-  middleware after session middleware; POST-only login init (CVE-2015-9284
-  class); PKCE + state + nonce; discovery-authoritative endpoints;
-  managed-prefix-only group add/remove; JIT provisioning gated by a setting.
+- Security invariants are preserved (re-authored, not copied): POST-only login
+  init (CVE-2015-9284 class); PKCE + state + nonce;
+  discovery-authoritative endpoints; JWKS-backed ID-token verification with
+  issuer/audience checks; managed-prefix-only group add/remove; JIT provisioning
+  gated by a setting. The generic scaffold deliberately avoids Rack middleware
+  insertion because Redmine 6 / Rails 7.2 freezes the middleware stack before
+  Redmine plugins finish loading.
 - See `NEUTRALIZATION_NOTES.md` in that directory for the full source map and
   neutralization choices.
 
 ## Proof boundary (both scaffolds)
 
-- Ruby source files are syntax-checked (`ruby -c`) by the repo test suite when
-  Ruby is available locally; ERB/YAML are shape-checked only.
-- No Redmine runtime test has been executed in this repo. Neither scaffold
-  asserts compatibility with a live Redmine instance.
+- The neutral generic scaffold is runtime-tested in
+  `labs/redmine-oidc/` against Redmine 6, PostgreSQL 16, and synthetic
+  Keycloak 26.3. Proof state: `local_runtime_tested` for login, durable subject,
+  and `fed-*` group sync in the local lab.
+- The upstream-licensed source scaffold remains read-only provenance and is not
+  runtime-validated here.
 - Secrets, client IDs, tenant IDs, issuer URLs, and deployment-specific values
   are not stored in this lane.
 - This is not a production-validated Redmine plugin package.

@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Pradeep Thiyagarajan
+#
+# RFIC-LAB-05 reusable reverse-proxy identity lab. An identity gateway (using the
+# RFIC proxy_identity helper) sits in front of a neutral echo upstream. The
+# gateway strips spoofed inbound identity headers and injects trusted ones
+# computed from synthetic federated claims. The upstream is a generic echo app,
+# not Posit/Shiny/Jupyter -- no product compatibility is claimed.
+services:
+  echo:
+    build:
+      context: ../..
+      dockerfile: labs/proxy-header-identity/echo/Dockerfile
+
+  gateway:
+    build:
+      context: ../..
+      dockerfile: labs/proxy-header-identity/gateway/Dockerfile
+    depends_on:
+      - echo
+    environment:
+      RFIC_ECHO_URL: "http://echo:8080/"
+    ports:
+      - "${RFIC_GATEWAY_PORT:-8089}:8080"

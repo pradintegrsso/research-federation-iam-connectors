@@ -98,6 +98,12 @@ from .saml_bridge import (
     SAML_OID_TO_LOGICAL,
     saml_attributes_to_claims,
 )
+from .proxy_identity import (
+    ProxyIdentityConfig,
+    build_identity_headers,
+    managed_header_names,
+    strip_spoofed_identity_headers,
+)
 
 __all__ = [
     "AARC_G069_PREFIX",
@@ -176,4 +182,8 @@ __all__ = [
     "SAML_FRIENDLY_TO_LOGICAL",
     "SAML_OID_TO_LOGICAL",
     "saml_attributes_to_claims",
+    "ProxyIdentityConfig",
+    "build_identity_headers",
+    "managed_header_names",
+    "strip_spoofed_identity_headers",
 ]

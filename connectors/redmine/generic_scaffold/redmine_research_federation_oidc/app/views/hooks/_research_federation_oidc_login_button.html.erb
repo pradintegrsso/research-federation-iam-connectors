@@ -1,4 +1,4 @@
-<% if Setting.plugin_redmine_research_federation_oidc['enabled'] %>
+<% if RedmineResearchFederationOidc.enabled? %>
   <div class="research-federation-oidc-login">
     <p class="research-federation-oidc-separator"><%= l(:label_research_federation_oidc_or) %></p>
     <%# POST form carrying the Rails CSRF token. This must never become a link

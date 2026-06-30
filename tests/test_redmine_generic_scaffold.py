@@ -65,8 +65,8 @@ def test_generic_scaffold_states_original_neutral_provenance() -> None:
     assert "**not** a copy, fork, or mechanical" in notes
     assert "**not affiliated**" in notes
     assert "redmine_helmholtz_oidc" in notes  # names the boundary it is NOT derived from
-    assert "syntax-checked only" in notes
-    assert "No Redmine runtime" in notes
+    assert "local_runtime_tested" in notes
+    assert "No production Redmine" in notes
 
 
 def test_generic_scaffold_keeps_post_only_login_init() -> None:
@@ -76,9 +76,11 @@ def test_generic_scaffold_keeps_post_only_login_init() -> None:
     oidc_config = (
         SCAFFOLD / "lib/redmine_research_federation_oidc.rb"
     ).read_text()
+    routes = (SCAFFOLD / "config/routes.rb").read_text()
 
     assert "method: :post" in login_button
-    assert "allowed_request_methods = [:post]" in oidc_config
+    assert "post '/auth/research_federation'" in routes
+    assert "Rails.application.config.middleware.use" not in oidc_config
 
 
 def test_generic_scaffold_keeps_pkce_state_nonce() -> None:
@@ -86,12 +88,24 @@ def test_generic_scaffold_keeps_pkce_state_nonce() -> None:
         SCAFFOLD / "lib/redmine_research_federation_oidc.rb"
     ).read_text()
 
-    assert "pkce: true" in oidc_config
-    assert "send_state: true" in oidc_config
-    assert "require_state: true" in oidc_config
-    assert "send_nonce: true" in oidc_config
+    assert "code_challenge_method: 'S256'" in oidc_config
+    assert "SESSION_STATE_KEY" in oidc_config
+    assert "SESSION_NONCE_KEY" in oidc_config
+    assert "validate_state!" in oidc_config
+    assert "invalid OIDC nonce" in oidc_config
     # Discovery-authoritative endpoints, not hand-pinned URLs.
-    assert "discovery: true" in oidc_config
+    assert ".well-known/openid-configuration" in oidc_config
+
+
+def test_generic_scaffold_verifies_id_token_against_jwks() -> None:
+    oidc_config = (
+        SCAFFOLD / "lib/redmine_research_federation_oidc.rb"
+    ).read_text()
+
+    assert "JWT.decode" in oidc_config
+    assert "jwks_uri" in oidc_config
+    assert "verify_aud: true" in oidc_config
+    assert "verify_iss: true" in oidc_config
 
 
 def test_generic_scaffold_session_reset_and_durable_link() -> None:
@@ -99,8 +113,11 @@ def test_generic_scaffold_session_reset_and_durable_link() -> None:
         SCAFFOLD / "app/controllers/research_federation_oidc_controller.rb"
     ).read_text()
 
-    assert "reset_session" in controller
+    assert "self.logged_user = user" in controller
+    assert "successful_authentication" not in controller
     assert "oidc_identifier" in controller
+    assert "joins(:email_address)" in controller
+    assert "User.find_by(mail:" not in controller
 
 
 def test_generic_scaffold_group_sync_is_managed_prefix_only() -> None:

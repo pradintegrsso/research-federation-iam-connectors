@@ -46,14 +46,16 @@ operator-configured setting with a neutral, documented default:
 
 ## Security invariants preserved (re-authored, not copied)
 
-- OmniAuth middleware is inserted **after** the Rails session middleware.
-- Login initiation is **POST-only** (`allowed_request_methods = [:post]`) to
-  avoid the login-CSRF class associated with CVE-2015-9284; the login control is
-  a POST form carrying the CSRF token, never a link or server redirect.
-- **PKCE**, **state** (`require_state: true`), and **nonce** are enabled on the
-  OIDC request.
-- Endpoints are **discovery-authoritative** (`discovery: true`); URLs are not
-  pinned by hand.
+- Login initiation is **POST-only** to avoid the login-CSRF class associated
+  with CVE-2015-9284; the login control is a POST form carrying the CSRF token,
+  never a link or server redirect.
+- The authorization-code flow is owned by the Redmine controller rather than
+  inserted as Rack middleware. This is required for Redmine 6 / Rails 7.2,
+  where the middleware stack is frozen before Redmine plugins finish loading.
+- **PKCE**, **state**, and **nonce** are generated and checked by the plugin.
+- Endpoints are **discovery-authoritative**; URLs are not pinned by hand.
+- ID tokens are verified against the provider JWKS with issuer and audience
+  checks before UserInfo claims are merged.
 - Group synchronization only ever creates, joins, or removes groups carrying the
   **managed prefix**; unmanaged local groups are never touched.
 - Just-in-time provisioning is **gated** by the `auto_registration` setting (and
@@ -61,24 +63,27 @@ operator-configured setting with a neutral, documented default:
 
 ## Proof boundary
 
-- Offline scaffold. The Ruby files are **syntax-checked only** (`ruby -c`), when
-  Ruby is available locally.
-- **No Redmine runtime** has executed this plugin. There is no assertion of
-  compatibility with a live Redmine instance.
+- Runtime-tested in `labs/redmine-oidc/` against Redmine 6, PostgreSQL 16, and a
+  synthetic Keycloak realm. Proof state: `local_runtime_tested` for login,
+  durable subject linking, and AARC-G069 group sync in the local lab.
+- No production Redmine, institutional IdP, real federation, or managed
+  production group synchronization is claimed.
 - No secrets, client IDs, tenant IDs, issuer URLs, or deployment-specific values
   are stored in this lane.
 
 ## File map
 
 - `init.rb` — plugin registration + neutral default settings.
-- `lib/redmine_research_federation_oidc.rb` — OmniAuth OIDC provider registration.
+- `lib/redmine_research_federation_oidc.rb` — OIDC discovery, authorization URL,
+  token exchange, and ID-token verification helpers.
 - `lib/redmine_research_federation_oidc/group_sync.rb` — AARC-G069 → Redmine group mapping (namespace from config).
 - `lib/redmine_research_federation_oidc/hooks.rb` — login-page view hooks.
-- `app/controllers/research_federation_oidc_controller.rb` — callback / failure handling, account linking, optional JIT.
+- `app/controllers/research_federation_oidc_controller.rb` — login start,
+  callback / failure handling, account linking, optional JIT.
 - `app/views/hooks/_research_federation_oidc_login_button.html.erb` — POST login control.
 - `app/views/hooks/_research_federation_oidc_head.html.erb` — neutral button styling.
 - `app/views/settings/_research_federation_oidc_settings.html.erb` — settings UI.
-- `config/routes.rb` — callback + failure routes.
+- `config/routes.rb` — POST login + callback + failure routes.
 - `config/locales/en.yml`, `config/locales/de.yml` — neutral locales.
 - `db/migrate/001_add_oidc_identifier_to_users.rb` — durable subject identifier column.
-- `Gemfile` — OmniAuth dependency declarations.
+- `Gemfile` — JWT dependency declaration for local token verification.

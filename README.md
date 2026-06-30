@@ -30,10 +30,10 @@ patterns for:
 
 | Lane | Status | Purpose |
 |---|---|---|
-| `connectors/redmine` | source_scaffold_extracted_offline_checked | Redmine OIDC and entitlement/group-sync source scaffold. |
-| `connectors/jupyterhub` | materialized_helper_offline_tested | JupyterHub/OAuthenticator group and entitlement helper. |
-| `connectors/posit` | proxy_header_helper_offline_tested | Posit Workbench proxied-auth header helper. |
-| `connectors/rshiny` | proxy_header_helper_offline_tested | Shiny Server `auth_proxy` header helper. |
+| `connectors/redmine` | local_runtime_tested | Redmine 6 OIDC login, durable subject, and AARC-G069 group sync in a synthetic Keycloak lab. |
+| `connectors/jupyterhub` | local_runtime_tested | JupyterHub/OAuthenticator group and entitlement helper, proven in a synthetic Keycloak lab. |
+| `connectors/posit` | proxy_header_helper_offline_tested | Posit Workbench proxied-auth header helper. Reusable proxy-header identity behavior is runtime-tested with a neutral echo app; no Posit compatibility claim. |
+| `connectors/rshiny` | proxy_header_helper_offline_tested | Shiny Server `auth_proxy` header helper. Reusable proxy-header identity behavior is runtime-tested with a neutral echo app; no Shiny compatibility claim. |
 | `connectors/ilias` | profile_access_plan_helper_offline_tested | Learning-platform profile and access-plan helper. |
 | `connectors/efecte` | person_access_plan_helper_offline_tested | Service-management person/access-plan helper. |
 | `connectors/endnote` | eligibility_helper_offline_tested | Research-tool/license eligibility helper. |
@@ -41,7 +41,7 @@ patterns for:
 | `connectors/lims/baobab` | source_mapped_helper_offline_tested | Baobab LIMS (Plone/Bika-family) source matrix and lab-role-plan helper. |
 | `connectors/lims/openelis` | source_mapped_helper_offline_tested | OpenELIS Global 2 (Java/Spring LIS) source matrix and Spring-Security role-plan helper. |
 | `connectors/lims/iskylims` | source_mapped_helper_offline_tested | iSkyLIMS (Django genomics LIMS) source matrix and Django-group role-plan helper. |
-| `connectors/limesurvey` | admin_identity_helper_offline_tested | Survey platform administrator identity mapping. |
+| `connectors/limesurvey` | local_runtime_tested | Survey platform administrator identity mapping, proven by importing a synthetic admin identity into LimeSurvey 6. |
 
 The first tested layer is the common claim and entitlement parser under
 `src/research_federation_iam/`. It defaults to Helmholtz AAI entitlement and
@@ -54,8 +54,8 @@ parsing again.
 
 - Common claim parser: implemented and unit tested.
 - JupyterHub helper lane: implemented and unit tested offline.
-- Redmine lane: source scaffold extracted from the local prior corpus and
-  checked offline for file-shape and Ruby syntax.
+- Redmine lane: neutral generic scaffold is local-runtime tested against Redmine
+  6 + synthetic Keycloak; source scaffold remains read-only provenance.
 - Posit/Shiny lane: proxied-auth header mapping and config-snippet helpers are
   implemented and unit tested offline.
 - LimeSurvey lane: administrator identity import and access-plan helper is
@@ -94,6 +94,20 @@ parsing again.
 - RFIC-LAB-01 Keycloak + JupyterHub: local-runtime smoke passed with a synthetic
   Keycloak realm, JupyterHub/OAuthenticator config, and RFIC claim/group mapping.
   This is local-runtime validation only, not production validation.
+- RFIC-LAB-02 SimpleSAMLphp attribute release: local-runtime smoke passed across
+  six synthetic personas; SAML attributes map into the RFIC claim contract.
+- RFIC-LAB-03 Redmine OIDC: local-runtime smoke passed with Redmine 6,
+  PostgreSQL 16, and synthetic Keycloak; proof includes session establishment,
+  durable subject persistence, and `fed-*` group sync.
+- RFIC-LAB-04 LimeSurvey admin identity: local-runtime smoke passed with
+  LimeSurvey 6 + MariaDB; proof includes native administrator import and live
+  `lime_users` verification, with survey-response and password-transport
+  boundaries held.
+- RFIC-LAB-05 reusable proxy-header identity: local-runtime smoke passed with a
+  generic gateway and neutral echo upstream; proof includes stable subject
+  headers, deterministic attribute/group mapping, inbound spoof stripping,
+  fail-closed behavior, and no password/token/session-cookie persistence. This
+  does not claim Posit, Shiny, or Jupyter product compatibility.
 
 See [docs/SHAREABILITY_THRESHOLD.md](docs/SHAREABILITY_THRESHOLD.md) for the
 public-release boundary and non-affiliation posture.

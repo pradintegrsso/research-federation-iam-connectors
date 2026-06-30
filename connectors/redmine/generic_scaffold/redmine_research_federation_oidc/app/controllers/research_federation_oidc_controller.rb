@@ -3,17 +3,33 @@
 class ResearchFederationOidcController < ApplicationController
   skip_before_action :check_if_login_required
 
-  # Handles the OmniAuth callback once the identity provider returns control.
+  # Starts the authorization-code flow from a POST-only Redmine route. The
+  # plugin deliberately avoids mutating Rails' Rack middleware stack, because
+  # Redmine 6 / Rails 7.2 freezes it before plugins are loaded.
+  def login
+    redirect_to(
+      RedmineResearchFederationOidc.authorization_url(session),
+      allow_other_host: true
+    )
+  rescue StandardError => error
+    Rails.logger.warn { "RedmineResearchFederationOidc: login start failed (#{error.message})" }
+    flash[:error] = l(:error_research_federation_oidc_auth_failed, message: error.message)
+    redirect_to signin_path
+  end
+
+  # Handles the OIDC callback once the identity provider returns control.
   def callback
-    auth = request.env['omniauth.auth']
-    unless auth
-      flash[:error] = l(:error_research_federation_oidc_no_auth_data)
+    if params[:error].present?
+      flash[:error] = l(
+        :error_research_federation_oidc_auth_failed,
+        message: params[:error_description].presence || params[:error]
+      )
       redirect_to signin_path
       return
     end
 
-    claims = auth.extra.raw_info
-    user = find_or_provision_user(auth, claims)
+    claims = RedmineResearchFederationOidc.claims_from_callback(params, session)
+    user = find_or_provision_user(claims)
 
     unless user
       flash[:error] = l(:error_research_federation_oidc_provision_failed)
@@ -25,14 +41,19 @@ class ResearchFederationOidcController < ApplicationController
     RedmineResearchFederationOidc::GroupSync.sync(user, entitlements)
 
     if user.active?
-      # Regenerate the session after reading the auth payload to avoid session
-      # fixation; Redmine's helper then establishes the authenticated session.
-      reset_session
-      successful_authentication(user)
+      # Redmine's logged_user= helper regenerates the session and establishes
+      # the authenticated user from this plugin controller.
+      self.logged_user = user
+      call_hook(:controller_account_success_authentication_after, { user: user })
+      redirect_back_or_default my_page_path
     else
       flash[:error] = l(:notice_account_not_activated_yet)
       redirect_to signin_path
     end
+  rescue StandardError => error
+    Rails.logger.warn { "RedmineResearchFederationOidc: callback failed (#{error.message})" }
+    flash[:error] = l(:error_research_federation_oidc_auth_failed, message: error.message)
+    redirect_to signin_path
   end
 
   def failure
@@ -46,14 +67,18 @@ class ResearchFederationOidcController < ApplicationController
 
   # Resolution order: stable subject identifier, then email match (linking an
   # existing local account on first federated login), then optional JIT.
-  def find_or_provision_user(auth, claims)
-    subject = claims['voperson_id'].presence || auth.uid
+  def find_or_provision_user(claims)
+    subject = claims['voperson_id'].presence || claims['sub']
+    return nil unless subject.present?
+
     user = User.find_by(oidc_identifier: subject)
 
     if user.nil?
       email = claims['email']
       if email.present?
-        user = User.find_by(mail: email)
+        user = User.joins(:email_address).find_by(
+          email_addresses: { address: email }
+        )
         user&.update_column(:oidc_identifier, subject) if user
       end
     end
@@ -111,8 +136,8 @@ class ResearchFederationOidcController < ApplicationController
   end
 
   def auto_registration?
-    value = Setting.plugin_redmine_research_federation_oidc['auto_registration']
-    value == true || value == 'true'
+    RedmineResearchFederationOidc.truthy_setting?('auto_registration') ||
+      RedmineResearchFederationOidc.truthy_env?('RESEARCH_FEDERATION_AUTO_REGISTRATION')
   end
 
   def allowed_domain?(email)

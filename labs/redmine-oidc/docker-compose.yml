@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Pradeep Thiyagarajan
+#
+# RFIC-LAB-03 local Redmine OIDC lab. A real Redmine 6 instance with the neutral
+# research-federation OIDC plugin installed, authenticating against a synthetic
+# Keycloak IdP. No production deployment, no real federation, no real users.
+#
+# Keycloak is reachable at the SAME url from both the host browser and the
+# Redmine container: the host resolves keycloak.localtest.me -> 127.0.0.1 (mapped
+# port), and inside the compose network the alias resolves to the keycloak
+# container. That keeps the OIDC issuer URL consistent across discovery,
+# browser redirect, and server-side token exchange.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: redmine
+      POSTGRES_USER: redmine
+      POSTGRES_PASSWORD: redmine-local-only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U redmine -d redmine"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  keycloak:
+    image: ${RFIC_KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.3}
+    command: ["start-dev", "--import-realm", "--health-enabled=true"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${RFIC_KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${RFIC_KEYCLOAK_ADMIN_PASSWORD:-admin-local-only}
+    ports:
+      - "${RFIC_KEYCLOAK_PORT:-8080}:8080"
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+    networks:
+      default:
+        aliases:
+          - keycloak.localtest.me
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /realms/rfic-lab/.well-known/openid-configuration HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+
+  redmine:
+    build:
+      context: ../..
+      dockerfile: labs/redmine-oidc/redmine/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      REDMINE_DB_POSTGRES: postgres
+      REDMINE_DB_DATABASE: redmine
+      REDMINE_DB_USERNAME: redmine
+      REDMINE_DB_PASSWORD: redmine-local-only
+      REDMINE_SECRET_KEY_BASE: rfic-lab-local-only-secret-key-base-000000000000
+      RESEARCH_FEDERATION_ENABLED: "true"
+      RESEARCH_FEDERATION_ISSUER: http://keycloak.localtest.me:8080/realms/rfic-lab
+      RESEARCH_FEDERATION_CLIENT_ID: redmine-rfic
+      RESEARCH_FEDERATION_CLIENT_SECRET: rfic-redmine-local-secret
+      RESEARCH_FEDERATION_REDIRECT_URI: http://redmine.localtest.me:3000/auth/research_federation/callback
+      RESEARCH_FEDERATION_AUTO_REGISTRATION: "true"
+    ports:
+      - "${RFIC_REDMINE_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/3000 && printf 'GET /login HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -qiE 'HTTP/1.1 (200|302|403)' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 60

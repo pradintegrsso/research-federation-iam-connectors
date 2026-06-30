@@ -1,0 +1,128 @@
+{
+  "realm": "rfic-lab",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "clients": [
+    {
+      "clientId": "redmine-rfic",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "secret": "rfic-redmine-local-secret",
+      "redirectUris": [
+        "http://redmine.localtest.me:3000/auth/research_federation/callback",
+        "http://localhost:3000/auth/research_federation/callback",
+        "http://127.0.0.1:3000/auth/research_federation/callback"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "voperson_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "voperson_id",
+            "claim.name": "voperson_id",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "multivalued": "false"
+          }
+        },
+        {
+          "name": "eduperson_entitlement",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "eduperson_entitlement",
+            "claim.name": "eduperson_entitlement",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "multivalued": "true",
+            "aggregate.attrs": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "alice-researcher",
+      "enabled": true,
+      "email": "alice-researcher@example.org",
+      "firstName": "Alice",
+      "lastName": "Researcher",
+      "emailVerified": true,
+      "attributes": {
+        "voperson_id": [
+          "alice-rfic@login.example.org"
+        ],
+        "eduperson_entitlement": [
+          "urn:geant:example.org:group:project:team#login.example.org"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "change-me-local-only",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "bob-admin",
+      "enabled": true,
+      "email": "bob-admin@example.org",
+      "firstName": "Bob",
+      "lastName": "Admin",
+      "emailVerified": true,
+      "attributes": {
+        "voperson_id": [
+          "bob-rfic@login.example.org"
+        ],
+        "eduperson_entitlement": [
+          "urn:geant:example.org:group:project:role=admin#login.example.org"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "change-me-local-only",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "carol-no-entitlement",
+      "enabled": true,
+      "email": "carol-no-entitlement@example.org",
+      "firstName": "Carol",
+      "lastName": "NoEntitlement",
+      "emailVerified": true,
+      "attributes": {
+        "voperson_id": [
+          "carol-rfic@login.example.org"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "change-me-local-only",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

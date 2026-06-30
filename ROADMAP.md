@@ -18,6 +18,22 @@ Current release state:
 - RFIC-LAB-01 Keycloak + JupyterHub local-runtime smoke passed on 2026-06-30.
 - RFIC-LAB-02 SimpleSAMLphp SAML attribute-release local-runtime smoke passed on
   2026-06-30 across six synthetic personas.
+- RFIC-LAB-03 Redmine OIDC runtime lab passed on 2026-06-30. Runtime validation
+  first surfaced a real Redmine 6 / Rails 7.2 defect (plugin middleware
+  insertion after stack freeze), then the neutral plugin was reworked to a
+  controller-owned authorization-code flow. Clean-volume smoke now proves login,
+  durable subject, and `fed-*` AARC-G069 group sync in the local lab.
+- RFIC-LAB-04 LimeSurvey admin-identity runtime passed on 2026-06-30: the RFIC
+  `build_admin_user` identity record was imported into a real LimeSurvey 6 +
+  MariaDB 11 and verified in the live `lime_users` table, survey-response and
+  no-password boundaries held. Finding: the helper CSV serializer emits a field
+  subset, not LimeSurvey 6's fuller native import column layout.
+- RFIC-LAB-05 reusable reverse-proxy identity lane passed on 2026-06-30: a generic
+  identity gateway (new `proxy_identity` helper) + a neutral echo upstream proves
+  durable-subject → stable user header, deterministic email/name/groups/
+  entitlements mapping, spoofed-inbound-header stripping, fail-closed on missing
+  subject, AARC-G069 → group header, and no password/token/cookie. No product
+  (Posit/Shiny/Jupyter) compatibility is claimed — the upstream is a neutral echo.
 - JupyterHub, Redmine, Posit/Shiny, LimeSurvey, ILIAS, Efecte, EndNote, and four
   LIMS families are represented at source-mapped or helper level.
 - No live IdP, SP, federation, or production target validation is claimed.
@@ -140,8 +156,11 @@ Planned work:
 
 Expected result:
 
-- Redmine lane advances from `source_scaffold_extracted_offline_checked` toward
-  `local_runtime_tested` if the scaffold can run in the lab.
+- COMPLETE 2026-06-30: Redmine lane advanced from
+  `source_scaffold_extracted_offline_checked` to `local_runtime_tested` in the
+  local Redmine 6 + Keycloak lab. The proof includes OIDC redirect/callback,
+  Redmine session establishment, durable subject persistence, and
+  AARC-G069-to-Redmine group sync.
 
 Non-claims:
 

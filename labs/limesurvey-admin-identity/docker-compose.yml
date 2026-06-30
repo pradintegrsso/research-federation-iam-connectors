@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Pradeep Thiyagarajan
+#
+# RFIC-LAB-04 local LimeSurvey admin-identity lab. A real LimeSurvey 6 instance
+# ingests an admin-user import record produced by the RFIC LimeSurvey helper from
+# synthetic federated claims. No production LimeSurvey, no real federation, no
+# survey-response data.
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: limesurvey
+      MARIADB_USER: limesurvey
+      MARIADB_PASSWORD: limesurvey-local-only
+      MARIADB_ROOT_PASSWORD: root-local-only
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  limesurvey:
+    image: martialblog/limesurvey:6-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_TYPE: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: limesurvey
+      DB_USERNAME: limesurvey
+      DB_PASSWORD: limesurvey-local-only
+      ADMIN_USER: lsadmin
+      ADMIN_PASSWORD: change-me-local-only
+      ADMIN_NAME: Lab Admin
+      ADMIN_EMAIL: admin@example.org
+    ports:
+      - "${RFIC_LIMESURVEY_PORT:-8088}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /index.php/admin HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -qiE 'HTTP/1.1 (200|302)' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
