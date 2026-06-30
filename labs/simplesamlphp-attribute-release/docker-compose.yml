@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Pradeep Thiyagarajan
+#
+# RFIC-LAB-02 local SAML attribute-release lab. A single SimpleSAMLphp IdP on a
+# distinct hostname (idp.localtest.me -> 127.0.0.1). The Service Provider role is
+# performed by the synthetic test client in smoke.py, which inspects the real
+# released assertion and bridges it into the RFIC claim parser. No production
+# federation, institutional IdP, or target service is contacted.
+services:
+  idp:
+    build:
+      context: ./idp
+      dockerfile: Dockerfile
+    ports:
+      - "${RFIC_SSP_IDP_PORT:-8081}:8080"
+    volumes:
+      - ./idp/config/config.php:/var/simplesamlphp/config/config.php:ro
+      - ./idp/config/authsources.php:/var/simplesamlphp/config/authsources.php:ro
+      - ./idp/metadata/saml20-idp-hosted.php:/var/simplesamlphp/metadata/saml20-idp-hosted.php:ro
+      - ./idp/metadata/saml20-sp-remote.php:/var/simplesamlphp/metadata/saml20-sp-remote.php:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/module.php/saml/idp/metadata >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30

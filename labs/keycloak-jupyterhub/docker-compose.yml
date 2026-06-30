@@ -1,0 +1,38 @@
+services:
+  keycloak:
+    image: ${RFIC_KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.3}
+    command:
+      - start-dev
+      - --import-realm
+      - --health-enabled=true
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${RFIC_KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${RFIC_KEYCLOAK_ADMIN_PASSWORD:-admin-local-only}
+    ports:
+      - "${RFIC_KEYCLOAK_PORT:-8080}:8080"
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /realms/rfic-lab/.well-known/openid-configuration HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  jupyterhub:
+    build:
+      context: ../..
+      dockerfile: labs/keycloak-jupyterhub/jupyterhub/Dockerfile
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    environment:
+      OAUTH2_CLIENT_ID: jupyterhub-rfic
+      OAUTH2_CLIENT_SECRET: ${RFIC_JUPYTERHUB_CLIENT_SECRET:-rfic-local-dev-secret}
+      OAUTH2_CALLBACK_URL: ${RFIC_JUPYTERHUB_CALLBACK_URL:-http://localhost:8000/hub/oauth_callback}
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+      KEYCLOAK_EXTERNAL_URL: ${RFIC_KEYCLOAK_URL:-http://localhost:8080}
+      JUPYTERHUB_CRYPT_KEY: ${RFIC_JUPYTERHUB_CRYPT_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+    ports:
+      - "${RFIC_JUPYTERHUB_PORT:-8000}:8000"
+    command: ["jupyterhub", "-f", "/srv/jupyterhub/jupyterhub_config.py"]
+

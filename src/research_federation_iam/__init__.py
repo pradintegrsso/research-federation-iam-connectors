@@ -93,6 +93,11 @@ from .senaite import (
     assert_no_lab_data_fields as assert_no_senaite_lab_data_fields,
     build_senaite_access_plan,
 )
+from .saml_bridge import (
+    SAML_FRIENDLY_TO_LOGICAL,
+    SAML_OID_TO_LOGICAL,
+    saml_attributes_to_claims,
+)
 
 __all__ = [
     "AARC_G069_PREFIX",
@@ -168,4 +173,7 @@ __all__ = [
     "SenaiteUnsupportedRole",
     "assert_no_senaite_lab_data_fields",
     "build_senaite_access_plan",
+    "SAML_FRIENDLY_TO_LOGICAL",
+    "SAML_OID_TO_LOGICAL",
+    "saml_attributes_to_claims",
 ]

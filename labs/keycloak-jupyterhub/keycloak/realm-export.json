@@ -1,0 +1,238 @@
+{
+  "realm": "rfic-lab",
+  "enabled": true,
+  "displayName": "RFIC Local Lab",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "bruteForceProtected": true,
+  "clients": [
+    {
+      "clientId": "jupyterhub-rfic",
+      "name": "RFIC JupyterHub Local Lab",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "rfic-local-dev-secret",
+      "redirectUris": [
+        "http://localhost:8000/hub/oauth_callback",
+        "http://127.0.0.1:8000/hub/oauth_callback",
+        "http://localhost:18000/hub/oauth_callback"
+      ],
+      "webOrigins": [
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "http://localhost:18000"
+      ],
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "protocolMappers": [
+        {
+          "name": "voperson_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "voperson_id",
+            "claim.name": "voperson_id",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "multivalued": "false"
+          }
+        },
+        {
+          "name": "eduperson_scoped_affiliation",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "eduperson_scoped_affiliation",
+            "claim.name": "eduperson_scoped_affiliation",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "multivalued": "true",
+            "aggregate.attrs": "true"
+          }
+        },
+        {
+          "name": "eduperson_entitlement",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "eduperson_entitlement",
+            "claim.name": "eduperson_entitlement",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "multivalued": "true",
+            "aggregate.attrs": "true"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "name": "project-team"
+    },
+    {
+      "name": "project-admin"
+    },
+    {
+      "name": "expired-users"
+    }
+  ],
+  "users": [
+    {
+      "username": "alice-researcher",
+      "enabled": true,
+      "email": "alice-researcher@example.org",
+      "firstName": "Alice",
+      "lastName": "Researcher",
+      "groups": [
+        "project-team"
+      ],
+      "attributes": {
+        "voperson_id": [
+          "alice-rfic@login.helmholtz.de"
+        ],
+        "eduperson_scoped_affiliation": [
+          "member@login.helmholtz.de"
+        ],
+        "eduperson_entitlement": [
+          "urn:geant:helmholtz.de:group:project:team#login.helmholtz.de"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "change-me-local-only",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "bob-admin",
+      "enabled": true,
+      "email": "bob-admin@example.org",
+      "firstName": "Bob",
+      "lastName": "Admin",
+      "groups": [
+        "project-admin"
+      ],
+      "attributes": {
+        "voperson_id": [
+          "bob-rfic@login.helmholtz.de"
+        ],
+        "eduperson_scoped_affiliation": [
+          "staff@login.helmholtz.de"
+        ],
+        "eduperson_entitlement": [
+          "urn:geant:helmholtz.de:group:project:role=admin#login.helmholtz.de"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "change-me-local-only",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "carol-expired",
+      "enabled": true,
+      "email": "carol-expired@example.org",
+      "firstName": "Carol",
+      "lastName": "Expired",
+      "groups": [
+        "expired-users"
+      ],
+      "attributes": {
+        "voperson_id": [
+          "carol-rfic@login.helmholtz.de"
+        ],
+        "eduperson_scoped_affiliation": [
+          "former-member@login.helmholtz.de"
+        ],
+        "eduperson_entitlement": [
+          "urn:geant:helmholtz.de:group:expired-users#login.helmholtz.de"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "change-me-local-only",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "dave-no-entitlement",
+      "enabled": true,
+      "email": "dave-no-entitlement@example.org",
+      "firstName": "Dave",
+      "lastName": "No Entitlement",
+      "attributes": {
+        "voperson_id": [
+          "dave-rfic@login.helmholtz.de"
+        ],
+        "eduperson_scoped_affiliation": [
+          "member@login.helmholtz.de"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "change-me-local-only",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "eve-missing-subject",
+      "enabled": true,
+      "email": "eve-missing-subject@example.org",
+      "firstName": "Eve",
+      "lastName": "Missing Subject",
+      "attributes": {
+        "eduperson_scoped_affiliation": [
+          "member@login.helmholtz.de"
+        ],
+        "eduperson_entitlement": [
+          "urn:geant:helmholtz.de:group:project:team#login.helmholtz.de"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "change-me-local-only",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}
+

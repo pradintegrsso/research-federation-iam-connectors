@@ -1,0 +1,8 @@
+# Lab-only signing material is generated at container start and never committed.
+idp/cert/
+**/*.key
+**/*.crt
+.env
+
+# Runtime smoke output (machine-generated; the committed receipt is the .md).
+receipts/*.runtime.json

@@ -1,0 +1,303 @@
+# Roadmap
+
+This roadmap describes how the repository can move from offline helper code to
+repeatable local-runtime validation while keeping the same boundary discipline as
+the current release.
+
+The goal is not to become a federation operator, an Identity Provider, or a
+production deployment package. The goal is to make research-service IAM connector
+patterns testable, explainable, and safe to reuse.
+
+## Current Baseline
+
+Current release state:
+
+- Public repository published and tagged as `v0.1.0`.
+- Common claim and AARC-G069 entitlement parser implemented.
+- Connector helper lanes tested offline with synthetic claim dictionaries.
+- RFIC-LAB-01 Keycloak + JupyterHub local-runtime smoke passed on 2026-06-30.
+- RFIC-LAB-02 SimpleSAMLphp SAML attribute-release local-runtime smoke passed on
+  2026-06-30 across six synthetic personas.
+- JupyterHub, Redmine, Posit/Shiny, LimeSurvey, ILIAS, Efecte, EndNote, and four
+  LIMS families are represented at source-mapped or helper level.
+- No live IdP, SP, federation, or production target validation is claimed.
+- Zenodo DOI is pending after the first tagged release.
+
+## Roadmap Principles
+
+1. **Local runtime before production claims.** A self-hosted lab can prove real
+   login and claim-mapping behavior without implying production readiness.
+2. **OIDC and SAML both matter.** Research federation integrations commonly span
+   both protocols; the repo should test both rather than overfitting to OIDC.
+3. **Claims are evidence, not decoration.** The important result is not just
+   successful login. The important result is whether durable subject, affiliation,
+   entitlement, group, and role claims are released and mapped safely.
+4. **Invisible boundaries must be named.** If an upstream IdP delegates to another
+   IdP or a target service has local authorization that the federation cannot see,
+   that limitation should be recorded explicitly.
+5. **No data-plane expansion by accident.** Survey responses, tickets, course
+   content, licenses, lab samples, clinical records, and results remain out of
+   scope unless a future roadmap item explicitly introduces a safe synthetic data
+   harness.
+6. **Labs never gate the deterministic core.** The offline helper suite
+   (`validate.sh`: pure Python, no network, fast and deterministic) stays the
+   authoritative CI signal and must remain green independent of any lab. Runtime
+   labs live under `labs/`, are opt-in (their own compose profile and their own
+   separate, optional CI job), and a broken or drifted lab image must never fail
+   the core build or block a release of the offline helpers. The lab surface is a
+   different maintenance class than the core; it is firewalled accordingly.
+
+## Target Proof States
+
+| State | Meaning | Allowed claim |
+|---|---|---|
+| `offline_helper_tested` | Pure Python helpers tested with synthetic claim dictionaries. | Helper behavior is deterministic. |
+| `source_scaffold_checked` | Source or scaffold shape checked without runtime deployment. | Implementation shape is mapped, not runtime-proven. |
+| `local_runtime_tested` | A self-hosted IdP and target app were run from committed, pinned lab assets (compose + realm/config export + smoke script) that a third party can reproduce — not a one-off maintainer run. | Login and claim mapping reproducibly work in a controlled lab. |
+| `public_federation_aligned` | Behavior is aligned to public federation specs and examples. | Alignment only; no federation membership or certification. |
+| `production_validated` | Tested against a real production deployment with operator approval. | Not currently claimed by this repository. |
+
+## Phase 1 — Keycloak + JupyterHub OIDC Lab
+
+Purpose: prove the simplest end-to-end runtime path with a widely used IdP and a
+target service that already has the strongest package-shaped helper.
+
+Planned work:
+
+- Add a `labs/keycloak-jupyterhub/` compose profile.
+- Configure Keycloak realm, users, groups, and OIDC client.
+- Release claims for durable subject, email, display name, affiliation, and
+  AARC-G069-style entitlements.
+- Run JupyterHub with GenericOAuthenticator or a minimal compatible local
+  configuration.
+- Add smoke tests for:
+  - successful login,
+  - durable subject extraction,
+  - group and entitlement mapping,
+  - missing durable subject fail-closed behavior,
+  - missing entitlement valid-empty behavior.
+- Write a lab receipt documenting what was proven and what remains unproven,
+  including the exact pinned commands a third party runs to reproduce the result.
+
+Expected result:
+
+- JupyterHub lane can move from `materialized_helper_offline_tested` to
+  `local_runtime_tested` for the Keycloak OIDC lab.
+
+Non-claims:
+
+- No production JupyterHub readiness.
+- No real Helmholtz/HIFIS/DFN/eduGAIN validation.
+- No assertion that Keycloak represents all research federation behavior.
+
+## Phase 2 — SimpleSAMLphp Attribute-Release Lab
+
+Purpose: test SAML attribute release and AARC-G069 entitlement handling without
+depending on a production federation.
+
+Planned work:
+
+- Add a `labs/simplesamlphp-attribute-release/` profile.
+- Configure synthetic users and SAML attributes:
+  - persistent identifier,
+  - email,
+  - affiliation,
+  - display name,
+  - entitlement values.
+- Add parser-level and integration-level tests that consume exported attribute
+  assertions.
+- Compare SAML attribute names to the repository claim contract.
+
+Expected result:
+
+- COMPLETE 2026-06-30: the common claim layer has `local_runtime_tested`
+  evidence for SAML-shaped attribute release from a local SimpleSAMLphp IdP to a
+  synthetic in-script SP client.
+
+Non-claims:
+
+- No certified SAML SP or IdP claim.
+- No federation metadata registration.
+- No Sirtfi or REFEDS compliance assertion.
+
+## Phase 3 — Redmine Runtime Harness
+
+Purpose: convert the Redmine lane from source scaffold to a neutral runtime
+validation harness.
+
+Planned work:
+
+- Stand up a local Redmine container.
+- Install or mount the neutral OIDC scaffold where feasible.
+- Use Keycloak as the OIDC provider.
+- Test:
+  - OIDC callback handling,
+  - state/nonce/PKCE-shape invariants where the scaffold supports them,
+  - managed-prefix group mapping,
+  - JIT user creation behavior as a plan or runtime result,
+  - local override boundaries.
+
+Expected result:
+
+- Redmine lane advances from `source_scaffold_extracted_offline_checked` toward
+  `local_runtime_tested` if the scaffold can run in the lab.
+
+Non-claims:
+
+- No production Redmine plugin release.
+- No managed production group synchronization.
+- No issue or project content access.
+
+## Phase 4 — LimeSurvey Admin Identity Lab
+
+Purpose: test administrative identity mapping while preserving the survey-data
+boundary.
+
+Planned work:
+
+- Stand up LimeSurvey locally.
+- Evaluate feasible OIDC/SAML integration path for administrator login or import
+  records.
+- Test:
+  - admin identity claim mapping,
+  - local group derivation,
+  - soft deprovisioning plan output,
+  - survey-response boundary enforcement.
+
+Expected result:
+
+- LimeSurvey lane gains either stronger offline/runtime evidence or a documented
+  blocker if the upstream plugin path is not suitable for a neutral lab.
+
+Non-claims:
+
+- No participant-flow testing.
+- No survey-response handling.
+- No RemoteControl API mutation unless a future synthetic-only harness is
+  explicitly scoped.
+
+## Phase 5 — Proxy-Header Lab for Posit Workbench and Shiny
+
+Purpose: validate the proxy-header helper model without requiring production
+Posit infrastructure.
+
+Planned work:
+
+- Add a small local reverse proxy harness.
+- Generate signed or fixed synthetic identity headers from Keycloak claims.
+- Test header generation and fail-closed behavior.
+- Keep the target application simulated unless a legitimate local Posit/Shiny
+  test image is available.
+
+Expected result:
+
+- Posit/Shiny helpers gain runtime evidence for header construction and boundary
+  behavior, even if the target apps remain simulated.
+
+Non-claims:
+
+- No production Posit Workbench or Shiny Server deployment claim.
+- No server license or commercial-feature claim.
+
+## Phase 6 — Federation Proxy and Academic-Stack Realism
+
+Purpose: add realism after the simple OIDC/SAML labs are stable.
+
+Candidate tools:
+
+- SATOSA for OIDC/SAML proxying and attribute mediation.
+- Shibboleth IdP for heavier academic SAML behavior.
+- COmanage, Indigo IAM, or eduTEAMS-style patterns as future research
+  collaboration references, only if the repo needs that depth.
+
+Planned work:
+
+- Document a proxy-lab topology.
+- Test whether claims survive protocol translation.
+- Record where ownership, assurance, and incident-response evidence would need
+  to live in a real deployment.
+
+Expected result:
+
+- Stronger explanation of delegated IdP and proxy visibility limits.
+
+Non-claims:
+
+- No federation membership.
+- No production trust-framework certification.
+- No replacement for a deployer's own metadata, privacy, and incident-response
+  obligations.
+
+## Phase 7 — LIMS Runtime Discipline
+
+Purpose: avoid turning LIMS helpers into unsafe data-plane integrations.
+
+Planned work:
+
+- Keep SENAITE, Baobab, OpenELIS, and iSkyLIMS in source-mapped/helper mode until
+  a clean synthetic lab can be built.
+- If a local LIMS lab is added, restrict it to:
+  - login or role vocabulary,
+  - synthetic users,
+  - synthetic groups,
+  - synthetic authorization plans.
+- Do not read or generate lab, clinical, patient, specimen, result, or report
+  data unless a separate synthetic-data harness is explicitly designed.
+
+Expected result:
+
+- LIMS lanes deepen only where the IAM boundary remains clear.
+
+## Public Release Milestones
+
+| Milestone | Candidate trigger |
+|---|---|
+| `v0.1.x` | Documentation, DOI, CI, or hygiene updates. |
+| `v0.2.0` | Keycloak + JupyterHub local-runtime lab validated. |
+| `v0.3.0` | SAML attribute-release lab validated. |
+| `v0.4.0` | Redmine or LimeSurvey runtime harness validated. |
+| `v1.0.0` | Multiple connectors validated in local runtime with stable docs, CI, and no known boundary ambiguity. |
+
+## Immediate Next Execution Chain
+
+`RFIC-LAB-02-SIMPLESAMLPHP-ATTRIBUTE-RELEASE`
+
+Deliverables:
+
+- `labs/simplesamlphp-attribute-release/README.md`
+- `labs/simplesamlphp-attribute-release/docker-compose.yml`
+- SimpleSAMLphp IdP and SP configuration with distinct hostnames.
+- Synthetic SAML attributes for durable subject, profile, affiliation,
+  entitlements, and optional assurance.
+- Attribute-array-to-RFIC-claim bridge helper.
+- Runtime smoke script.
+- Tests that assert SAML attribute release and RFIC claim/entitlement mapping.
+- A lab receipt that records exact proof state and non-claims.
+
+Hard boundaries:
+
+- No real federation contact.
+- No real user identifiers.
+- No production target service or federation metadata registration.
+- No secrets committed.
+- No claim beyond local runtime validation.
+
+Source seed:
+
+- `docs/RFIC_LAB_02_SIMPLESAMLPHP_ATTRIBUTE_RELEASE_SOURCE_CANON.md`
+- `handoffs/RFIC_LAB_02_SIMPLESAMLPHP_ATTRIBUTE_RELEASE_CHAIN_SEED_2026-06-30.md`
+
+## Reference Grounding
+
+The roadmap is grounded in current public identity and research-federation
+patterns:
+
+- Keycloak for local OIDC/SAML IdP behavior.
+- SimpleSAMLphp for SAML attribute-release testing.
+- SATOSA and Shibboleth for later federation/proxy realism.
+- AARC-G069 for group and role entitlement syntax.
+- REFEDS R&S, Sirtfi, and REFEDS Code of Conduct 2.0 as alignment references,
+  not certifications.
+- Helmholtz AAI attribute release and the source-mapped LimeSurvey
+  `AuthHelmholtzAAI` plugin's claim map, captured in
+  `docs/HELMHOLTZ_AAI_ATTRIBUTE_BASELINE.md`.

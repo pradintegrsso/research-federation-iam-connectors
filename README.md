@@ -91,9 +91,15 @@ parsing again.
 - Public GitHub publication: shareability hard gates are satisfied and the
   sanitized public mirror is published at
   <https://github.com/pradintegrsso/research-federation-iam-connectors>.
+- RFIC-LAB-01 Keycloak + JupyterHub: local-runtime smoke passed with a synthetic
+  Keycloak realm, JupyterHub/OAuthenticator config, and RFIC claim/group mapping.
+  This is local-runtime validation only, not production validation.
 
 See [docs/SHAREABILITY_THRESHOLD.md](docs/SHAREABILITY_THRESHOLD.md) for the
 public-release boundary and non-affiliation posture.
+
+See [ROADMAP.md](ROADMAP.md) for the planned path from offline helper tests to
+local-runtime IdP and connector validation.
 
 ## Federation Trust, Security & Citation
 

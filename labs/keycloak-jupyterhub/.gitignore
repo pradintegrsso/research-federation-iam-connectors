@@ -1,0 +1,7 @@
+.env
+*.log
+*.sqlite
+jupyterhub_cookie_secret
+jupyterhub-proxy.pid
+receipts/*.runtime.json
+
