@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-License-Identifier: Apache-2.0
+Copyright 2026 Pradeep Thiyagarajan
+
+RFIC-LAB-06b attribute release policy. Releases exactly the five RFIC claim
+attributes to any requester. There is exactly one relying party in this lab
+(SATOSA's SAML2 backend), so an ANY PolicyRequirementRule is sufficient and
+matches the synthetic, single-SP posture already established by RFIC-LAB-02's
+own attribute-release lab. `permitAny="true"` shorthand confirmed against the
+shipped default attribute-filter.xml (idp-conf-impl-5.2.3.jar) rather than the
+more verbose nested <PermitValueRule xsi:type="ANY"/> form.
+-->
+<AttributeFilterPolicyGroup id="RficLab06bFilterPolicy"
+        xmlns="urn:mace:shibboleth:2.0:afp"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="urn:mace:shibboleth:2.0:afp http://shibboleth.net/schema/idp/shibboleth-afp.xsd">
+
+    <AttributeFilterPolicy id="releaseRficClaimAttributes">
+        <PolicyRequirementRule xsi:type="ANY" />
+
+        <AttributeRule attributeID="voPersonID" permitAny="true" />
+        <AttributeRule attributeID="eduPersonEntitlement" permitAny="true" />
+        <AttributeRule attributeID="eduPersonScopedAffiliation" permitAny="true" />
+        <AttributeRule attributeID="mail" permitAny="true" />
+        <AttributeRule attributeID="displayName" permitAny="true" />
+    </AttributeFilterPolicy>
+
+</AttributeFilterPolicyGroup>

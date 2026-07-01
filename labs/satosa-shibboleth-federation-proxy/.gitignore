@@ -1,0 +1,10 @@
+# Lab-only signing/TLS material and the fresh IdP install are generated at
+# container start and never committed.
+**/*.key
+**/*.crt
+**/*.p12
+**/*.jks
+.env
+
+# Runtime smoke output (machine-generated; the committed receipt is the .md).
+receipts/*.runtime.json

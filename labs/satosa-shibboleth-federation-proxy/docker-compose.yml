@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Pradeep Thiyagarajan
+#
+# RFIC-LAB-06b local federation-proxy lab. A real Shibboleth IdP 5.x upstream
+# (idp-shib) releases the six RFIC-LAB-02 synthetic personas' attributes;
+# SATOSA (satosa) translates the SAML assertion into OIDC, reusing 6a's own
+# SATOSA config with only BASE hostname/port and the upstream metadata
+# target changed. The downstream OIDC SP is the synthetic in-script client in
+# smoke.py. No production federation, institutional IdP, or target service is
+# contacted.
+services:
+  idp-shib:
+    build:
+      context: ./idp
+      dockerfile: Dockerfile
+    environment:
+      RFIC_SATOSA_METADATA_URL: "https://satosa:8000/Saml2/proxy_saml2_backend.xml"
+    ports:
+      # 443 is not a stylistic choice: install.sh's own metadata generator
+      # hardcodes every SAML2 endpoint Location to a bare "https://<host>"
+      # with no port at all, regardless of idp.entityID (see idp/Dockerfile
+      # header) -- the browser-mediated SSO redirect smoke.py follows can
+      # only land here if this IdP is actually reachable on the default HTTPS
+      # port. Port 8080 (plain HTTP) is internal-only -- SATOSA's own
+      # metadata fetch uses it over the compose network, never host-mapped.
+      - "${RFIC_SHIB_IDP_HTTPS_PORT:-443}:8443"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/idp/shibboleth >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 90
+      start_period: 30s
+
+  satosa:
+    build:
+      context: ./satosa
+      dockerfile: Dockerfile
+    depends_on:
+      idp-shib:
+        condition: service_healthy
+    environment:
+      RFIC_IDP_METADATA_URL: "http://idp-shib:8080/idp/shibboleth"
+    ports:
+      - "${RFIC_SATOSA_SHIB_PORT:-8446}:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import ssl,urllib.request; ctx=ssl.create_default_context(); ctx.check_hostname=False; ctx.verify_mode=ssl.CERT_NONE; urllib.request.urlopen('https://127.0.0.1:8000/.well-known/openid-configuration', context=ctx, timeout=5)\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30

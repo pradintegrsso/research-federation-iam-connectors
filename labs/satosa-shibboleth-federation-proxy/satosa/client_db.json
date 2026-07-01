@@ -1,0 +1,8 @@
+{
+  "rfic-lab06b-synthetic-sp": {
+    "response_types": ["code"],
+    "client_id": "rfic-lab06b-synthetic-sp",
+    "client_secret": "change-me-local-only",
+    "redirect_uris": ["https://sp.localtest.me/rfic-lab06b-callback"]
+  }
+}

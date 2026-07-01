@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-License-Identifier: Apache-2.0
+Copyright 2026 Pradeep Thiyagarajan
+
+RFIC-LAB-06b metadata-providers.xml. Trusts SATOSA's SAML2 backend as the
+lab's sole relying party via a local static file, fetched over the internal
+compose network by entrypoint.sh (an inverted mirror of the pattern 6a's
+SATOSA entrypoint already uses to trust the upstream IdP: SATOSA's own
+signing key/entityID are regenerated fresh every container start, so this
+cannot be hardcoded and must be fetched live).
+
+failFastInitialization="false" is set deliberately (confirmed real attribute
+on the base MetadataProviderType by extracting and reading
+shibboleth-metadata.xsd from the pinned distribution's own
+shib-metadata-spring-5.2.3.jar) so the IdP boots even though SATOSA's
+metadata file does not exist yet at container start. SATOSA depends on this
+IdP being healthy first (6a's own ordering, reused), so it always starts
+*after* this IdP. entrypoint.sh's background fetch loop writes the file once
+SATOSA is reachable; minRefreshDelay/maxRefreshDelay (also confirmed real
+attributes on ReloadingMetadataProviderType, inherited by
+FilesystemMetadataProvider) bound how soon the IdP picks it up.
+-->
+<MetadataProvider id="RficLab06bMetadata" xsi:type="ChainingMetadataProvider"
+    xmlns="urn:mace:shibboleth:2.0:metadata"
+    xmlns:security="urn:mace:shibboleth:2.0:security"
+    xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion"
+    xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata"
+    xmlns:alg="urn:oasis:names:tc:SAML:metadata:algsupport"
+    xmlns:shibmd="urn:mace:shibboleth:metadata:1.0"
+    xmlns:ds="http://www.w3.org/2000/09/xmldsig#"
+    xmlns:ds11="http://www.w3.org/2009/xmldsig11#"
+    xmlns:enc="http://www.w3.org/2001/04/xmlenc#"
+    xmlns:enc11="http://www.w3.org/2009/xmlenc11#"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="urn:mace:shibboleth:2.0:metadata http://shibboleth.net/schema/idp/shibboleth-metadata.xsd
+                        urn:mace:shibboleth:2.0:security http://shibboleth.net/schema/idp/shibboleth-security.xsd
+                        urn:oasis:names:tc:SAML:2.0:assertion http://docs.oasis-open.org/security/saml/v2.0/saml-schema-assertion-2.0.xsd
+                        urn:oasis:names:tc:SAML:2.0:metadata http://docs.oasis-open.org/security/saml/v2.0/saml-schema-metadata-2.0.xsd
+                        urn:oasis:names:tc:SAML:metadata:algsupport http://docs.oasis-open.org/security/saml/Post2.0/sstc-saml-metadata-algsupport-v1.0.xsd
+                        urn:mace:shibboleth:metadata:1.0 http://shibboleth.net/schema/idp/shibboleth-metadata-1.0.xsd
+                        http://www.w3.org/2000/09/xmldsig# http://www.w3.org/TR/2002/REC-xmldsig-core-20020212/xmldsig-core-schema.xsd
+                        http://www.w3.org/2009/xmldsig11# http://www.w3.org/TR/2013/REC-xmldsig-core1-20130411/xmldsig11-schema.xsd
+                        http://www.w3.org/2001/04/xmlenc# http://www.w3.org/TR/xmlenc-core/xenc-schema.xsd
+                        http://www.w3.org/2009/xmlenc11# http://www.w3.org/TR/2013/REC-xmlenc-core1-20130411/xenc-schema-11.xsd"
+    sortKey="1">
+
+    <MetadataProvider id="SatosaBackendMetadata"
+                      xsi:type="FilesystemMetadataProvider"
+                      metadataFile="%{idp.home}/metadata/rfic-lab06b-satosa-sp.xml"
+                      failFastInitialization="false"
+                      minRefreshDelay="PT5S"
+                      maxRefreshDelay="PT15S" />
+
+</MetadataProvider>

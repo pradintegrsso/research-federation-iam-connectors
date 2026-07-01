@@ -215,4 +215,11 @@ container start, and is never written back to the repo.
 After 6a proves `local_runtime_tested`, 6b replaces (or adds alongside) the
 SimpleSAMLphp IdP with a real Shibboleth IdP upstream for heavier academic-SAML
 realism (attribute-resolver, attribute-filter, persistent NameID). See the
-source canon's Phase 6b seed. Not started.
+source canon's Phase 6b seed.
+
+**Done (2026-07-01)**: `labs/satosa-shibboleth-federation-proxy/` —
+`local_runtime_tested`, all six personas reproduced twice from a clean
+`down -v`. This SATOSA config was reused with only BASE hostname/port and the
+upstream metadata target changed, confirming the canon's own prediction that
+6b would need no SATOSA redesign. Receipt:
+`../satosa-shibboleth-federation-proxy/receipts/RFIC_LAB_06B_RUNTIME_RECEIPT_2026-07-01.md`.

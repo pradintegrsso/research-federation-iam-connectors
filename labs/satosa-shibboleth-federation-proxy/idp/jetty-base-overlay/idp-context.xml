@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!DOCTYPE Configure PUBLIC "-//Jetty//Configure//EN" "https://www.eclipse.org/jetty/configure_10_0.dtd">
+<!--
+SPDX-License-Identifier: Apache-2.0
+Copyright 2026 Pradeep Thiyagarajan
+
+RFIC-LAB-06b Jetty context descriptor deploying idp.war under the ee11
+environment. Content verbatim from the official Shibboleth JettyBasePlugin's
+own shipped template (net/shibboleth/idp/module/jetty/jetty-base-12/webapps/
+idp.xml inside jetty-base-plugin-dist-1.0.1.tar.gz, extracted and read
+directly (ground truth, not guessed), confirming
+org.eclipse.jetty.ee11.webapp.WebAppContext is the class IdP 5.2.3 requires.
+idp.home defaults to /opt/shibboleth-idp, matching install.sh's own default
+target directory (entrypoint.sh installs there), so no system property
+override is needed at container start.
+-->
+<Configure class="org.eclipse.jetty.ee11.webapp.WebAppContext">
+  <Set name="war"><SystemProperty name="idp.home" default="/opt/shibboleth-idp" />/war/idp.war</Set>
+  <Set name="contextPath"><SystemProperty name="idp.context.path" default="/idp" /></Set>
+  <Set name="extractWAR">false</Set>
+  <Set name="copyWebDir">false</Set>
+  <Set name="copyWebInf">true</Set>
+</Configure>

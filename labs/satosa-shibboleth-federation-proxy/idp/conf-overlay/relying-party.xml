@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-License-Identifier: Apache-2.0
+Copyright 2026 Pradeep Thiyagarajan
+
+RFIC-LAB-06b relying-party.xml. Identical to the shipped default except
+SAML2.SSO is instantiated with p:encryptAssertions="false" instead of the
+bare ref. Empirically required (2026-07-01): SATOSA's SP metadata (generated
+by satosa-saml-metadata) declares no encryption KeyDescriptor at all, so
+Shibboleth's PopulateEncryptionParameters action fails to resolve an
+encryption key and the whole SSO response comes back as a SAML Responder
+error status for every persona, not just the ones with attributes to
+release. The override is exactly the one the shipped default file's own
+header comment shows as the documented "common vendor scenario", applied
+here at the DefaultRelyingParty level since this lab has exactly one relying
+party (SATOSA), matching the same "straight-through" simplicity already used
+throughout this lab and 6a's own SATOSA config (which never configured
+assertion encryption either).
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:util="http://www.springframework.org/schema/util"
+       xmlns:p="http://www.springframework.org/schema/p"
+       xmlns:c="http://www.springframework.org/schema/c"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+                           http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context.xsd
+                           http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util.xsd"
+
+       default-init-method="initialize"
+       default-destroy-method="destroy">
+
+    <bean id="shibboleth.UnverifiedRelyingParty" parent="RelyingParty">
+        <property name="profileConfigurations">
+            <list />
+        </property>
+    </bean>
+
+    <bean id="shibboleth.DefaultRelyingParty" parent="RelyingParty">
+        <property name="profileConfigurations">
+            <list>
+                <bean parent="SAML2.SSO" p:encryptAssertions="false" />
+                <ref bean="SAML2.ECP" />
+                <ref bean="SAML2.Logout" />
+                <ref bean="SAML2.ArtifactResolution" />
+            </list>
+        </property>
+    </bean>
+
+    <util:list id="shibboleth.RelyingPartyOverrides" />
+
+</beans>
