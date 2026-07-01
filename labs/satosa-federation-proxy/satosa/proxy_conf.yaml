@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Pradeep Thiyagarajan
+#
+# RFIC-LAB-06 SATOSA main proxy config (SAT-02). Local-only, synthetic lab.
+# BASE is hardcoded to the host-facing hostname:port (matches LAB-02's own
+# config.php convention of a hardcoded baseurlpath -- see idp-overlay/config.php).
+# Overriding RFIC_SATOSA_PORT in docker-compose.yml without rebuilding this
+# image will desync BASE from the actual mapped port.
+BASE: "https://satosa.localtest.me:8443"
+
+COOKIE_STATE_NAME: "RFIC_SATOSA_STATE"
+CONTEXT_STATE_DELETE: yes
+# Synthetic, non-secret. Lab is disposable; this is not a credential.
+STATE_ENCRYPTION_KEY: "rfic-lab-local-only-not-a-secret-state-key-0000"
+
+INTERNAL_ATTRIBUTES: "internal_attributes.yaml"
+
+# Upstream is SAML -> SATOSA needs a SAML2 backend (SAT-01 direction).
+BACKEND_MODULES:
+  - "plugins/backends/saml2_backend.yaml"
+
+# Downstream is OIDC -> SATOSA needs an OpenID Connect frontend (SAT-01 direction).
+FRONTEND_MODULES:
+  - "plugins/frontends/openid_connect_frontend.yaml"
+
+# 6a is straight-through: no entitlement rewriting, no microservices (canon
+# design implication #7). Any transform is a later, explicitly tested addition.
+MICRO_SERVICES: []
+
+LOGGING:
+  version: 1
+  formatters:
+    simple:
+      format: "[%(asctime)s] [%(levelname)s] [%(name)s.%(funcName)s] %(message)s"
+  handlers:
+    stdout:
+      class: logging.StreamHandler
+      stream: "ext://sys.stdout"
+      level: INFO
+      formatter: simple
+  loggers:
+    satosa:
+      level: INFO
+    saml2:
+      level: WARNING
+    oidcendpoint:
+      level: INFO
+    pyop:
+      level: INFO
+    oic:
+      level: WARNING
+  root:
+    level: INFO
+    handlers:
+      - stdout

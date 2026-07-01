@@ -1,0 +1,7 @@
+# Lab-only signing/TLS material is generated at container start and never committed.
+**/*.key
+**/*.crt
+.env
+
+# Runtime smoke output (machine-generated; the committed receipt is the .md).
+receipts/*.runtime.json

@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Pradeep Thiyagarajan
+#
+# RFIC-LAB-06 local federation-proxy lab. Reuses LAB-02's SimpleSAMLphp IdP
+# build unchanged (canon design implication #5); a LAB-06-owned overlay adds
+# one static remote-SP trust entry for SATOSA. SATOSA translates the upstream
+# SAML assertion into OIDC; the downstream OIDC SP is the synthetic in-script
+# client in smoke.py. No production federation, institutional IdP, or target
+# service is contacted.
+services:
+  idp:
+    build:
+      context: ../simplesamlphp-attribute-release/idp
+      dockerfile: Dockerfile
+    ports:
+      - "${RFIC_SSP_IDP_PORT:-8081}:8080"
+    volumes:
+      - ../simplesamlphp-attribute-release/idp/config/authsources.php:/var/simplesamlphp/config/authsources.php:ro
+      - ./idp-overlay/config.php:/var/simplesamlphp/config/config.php:ro
+      - ../simplesamlphp-attribute-release/idp/metadata/saml20-idp-hosted.php:/var/simplesamlphp/metadata/saml20-idp-hosted.php:ro
+      - ../simplesamlphp-attribute-release/idp/metadata/saml20-sp-remote.php:/var/simplesamlphp/metadata/saml20-sp-remote.php:ro
+      - ./idp-overlay/metadata-lab06/saml20-sp-remote.php:/var/simplesamlphp/metadata-lab06/saml20-sp-remote.php:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/module.php/saml/idp/metadata >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  satosa:
+    build:
+      context: ./satosa
+      dockerfile: Dockerfile
+    depends_on:
+      idp:
+        condition: service_healthy
+    environment:
+      RFIC_IDP_METADATA_URL: "http://idp:8080/module.php/saml/idp/metadata"
+    ports:
+      - "${RFIC_SATOSA_PORT:-8443}:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import ssl,urllib.request; ctx=ssl.create_default_context(); ctx.check_hostname=False; ctx.verify_mode=ssl.CERT_NONE; urllib.request.urlopen('https://127.0.0.1:8000/.well-known/openid-configuration', context=ctx, timeout=5)\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30

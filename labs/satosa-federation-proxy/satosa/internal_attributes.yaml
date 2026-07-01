@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Pradeep Thiyagarajan
+#
+# RFIC-LAB-06 attribute mediation table (SAT-03) -- THE proof surface. Maps the
+# SAML attributes LAB-02's IdP releases into SATOSA-internal names, then out to
+# OIDC userinfo/ID-token claim names that match the RFIC claim contract
+# (src/research_federation_iam/claims.py).
+#
+# All five `saml:` values are pysaml2 "friendly" names, none are raw OID URIs
+# -- empirically required, not a stylistic choice (2026-07-01, by feeding a
+# real captured assertion straight into
+# `SAMLBackend.sp.parse_authn_request_response()` inside the pinned image and
+# inspecting the resulting `ava` dict AND the mapped internal attributes).
+# Two independent pysaml2/SATOSA behaviours forced this:
+#
+# 1. `saml2.attribute_converter.ac_factory()` loads its bundled maps by
+#    default (there is no "no translation" mode). `saml_uri.py` -- the only
+#    bundled map whose `identifier` matches our IdP's NameFormat,
+#    `urn:oasis:names:tc:SAML:2.0:attrname-format:uri` -- DOES cover the
+#    classic eduPerson/UCL-dir-pilot/Netscape-LDAP OIDs (its dict values are
+#    built as `EDUPERSON_OID+'7'` with no surrounding whitespace, which an
+#    earlier naive source grep for `OID + '` missed). mail, displayName,
+#    eduPersonEntitlement, and eduPersonScopedAffiliation all arrive in `ava`
+#    already translated to their friendly name.
+# 2. voPersonID (`urn:oid:1.3.6.1.4.1.25178.4.1.6`, a REFEDS/AARC schema
+#    attribute published years after pysaml2's classic bundled maps) has no
+#    entry in any bundled map. Worse: even with `sp_config.
+#    allow_unknown_attributes: true` (which lets an unmapped attribute survive
+#    into `ava` under its raw name), SATOSA's own
+#    `AttributeMapper._get_nested_attribute_value()` splits the
+#    internal_attributes.yaml `saml:` name on `.` for nested-attribute-
+#    template support -- and a raw OID URI is nothing but dots, so that lookup
+#    fails too, in a completely different layer. The fix is
+#    `attributemaps/zz_rfic_lab06_vopersonid.py`, a custom pysaml2
+#    attribute-converter map (loaded via `attribute_map_dir: attributemaps` in
+#    saml2_backend.yaml) that gives voPersonID a dot-free friendly name
+#    (`voPersonID`) exactly like the other four attributes already have --
+#    the same fix a real SATOSA deployment would apply for any attribute
+#    pysaml2 doesn't ship a map for.
+#
+# This asymmetry -- one REFEDS-era attribute needing an explicit custom map
+# while four classic eduPerson attributes are silently renamed by a decade-old
+# bundled library default -- IS the deployment-relevant mediation fact this
+# lab exists to surface.
+attributes:
+  voperson_id:
+    saml: ["voPersonID"]
+    openid: [voperson_id]
+  entitlement:
+    saml: ["eduPersonEntitlement"]
+    openid: [eduperson_entitlement]
+  affiliation:
+    saml: ["eduPersonScopedAffiliation"]
+    openid: [eduperson_scoped_affiliation]
+  mail:
+    saml: ["mail"]
+    openid: [email]
+  displayname:
+    saml: ["displayName"]
+    openid: [name]
+
+# Seeds SATOSA's internal subject_id (feeding the OIDC frontend's hashed,
+# pairwise `sub` -- see openid_connect_frontend.yaml). This is orthogonal to
+# the claim-survival proof: the RFIC parser reads `voperson_id`, not `sub`
+# (operator guardrail #1, canon design implication #3). A persona lacking
+# voPersonID has no `voperson_id` key in the internal attribute dict at all
+# (SATOSA's AttributeMapper only inserts a key when it has a value), which is
+# the mechanism under test for dave-missing-id.
+user_id_from_attrs: [voperson_id]
+user_id_to_attr: voperson_id

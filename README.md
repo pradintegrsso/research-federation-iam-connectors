@@ -108,6 +108,14 @@ parsing again.
   headers, deterministic attribute/group mapping, inbound spoof stripping,
   fail-closed behavior, and no password/token/session-cookie persistence. This
   does not claim Posit, Shiny, or Jupyter product compatibility.
+- RFIC-LAB-06 SATOSA SAML→OIDC federation proxy: local-runtime smoke passed,
+  reproduced twice from a clean rebuild. Reuses the LAB-02 SimpleSAMLphp IdP
+  unchanged as the upstream SAML source, adds a pinned-digest SATOSA proxy
+  (SAML2 backend + OpenID Connect frontend), and drives a synthetic downstream
+  OIDC client through all six synthetic personas. Proves the claim contract is
+  transport-agnostic across a real SAML→OIDC translation, not just a single
+  protocol endpoint. No federation membership, production proxy readiness, or
+  trust-framework certification is claimed.
 
 See [docs/SHAREABILITY_THRESHOLD.md](docs/SHAREABILITY_THRESHOLD.md) for the
 public-release boundary and non-affiliation posture.

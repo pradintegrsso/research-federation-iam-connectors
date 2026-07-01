@@ -36,9 +36,20 @@ Current release state:
   (Posit/Shiny/Jupyter) compatibility is claimed — the upstream is a neutral echo.
 - JupyterHub, Redmine, Posit/Shiny, LimeSurvey, ILIAS, Efecte, EndNote, and four
   LIMS families are represented at source-mapped or helper level.
+- RFIC-LAB-06 SATOSA SAML→OIDC federation-proxy lab (Phase 6a) passed on
+  2026-07-01, reproduced twice from a clean local-runtime rebuild: the
+  RFIC-LAB-02 SimpleSAMLphp IdP releases attributes through a real, pinned-digest
+  SATOSA proxy to a synthetic OIDC client, across all six synthetic personas.
+  Findings: pysaml2's bundled attribute-converter maps silently translate 4 of 5
+  released SAML attributes to friendly names; the fifth (voPersonID, a
+  REFEDS/AARC OID newer than those maps) needed a custom attribute-converter map
+  because enabling "unknown attributes" alone is defeated by a second, unrelated
+  library behavior (attribute names are split on `.` for nested-template
+  support, and a raw OID is nothing but dots); the no-durable-subject persona's
+  fail-closed is a proxy-level HTTP 500, not a clean OIDC denial redirect.
 - No live IdP, SP, federation, or production target validation is claimed.
-- Zenodo DOI exists after the `v0.3.0` public release: stable concept DOI
-  `10.5281/zenodo.21062249`; version DOI `10.5281/zenodo.21062250`.
+- Zenodo DOI exists after the `v0.4.0` public release: stable concept DOI
+  `10.5281/zenodo.21062249`; latest version DOI `10.5281/zenodo.21069626`.
 
 ## Roadmap Principles
 
@@ -230,10 +241,47 @@ Candidate tools:
 - COmanage, Indigo IAM, or eduTEAMS-style patterns as future research
   collaboration references, only if the repo needs that depth.
 
+### Phase 6a — SATOSA SAML→OIDC Proxy (closed, 2026-07-01)
+
+Reused the RFIC-LAB-02 SimpleSAMLphp IdP unchanged as the upstream SAML source;
+added a pinned-digest SATOSA proxy (SAML2 backend + OpenID Connect frontend) and
+a synthetic in-script OIDC client. `local_runtime_tested`, reproduced twice from
+a clean rebuild — all six synthetic personas released and parsed correctly
+through the proxy, `dave-missing-id` still fails closed.
+
+What was learned (the actual purpose of the phase):
+
+- pysaml2's own bundled attribute-converter maps silently translate 4 of 5
+  released SAML attributes to friendly names before the proxy's own attribute
+  mapping ever runs — a fact invisible from reading the wire-format assertion
+  alone.
+- The fifth attribute (voPersonID, a REFEDS/AARC OID published after those
+  bundled maps) needed a purpose-built attribute-converter map, not a generic
+  "allow unknown attributes" setting — a raw OID survives that setting but then
+  fails a *second*, independent lookup that treats `.` as a nested-path
+  separator.
+- The proxy's own handling of a missing durable-subject attribute is an
+  unguarded internal lookup that crashes with a proxy-level HTTP 500, not a
+  clean OIDC-level denial — a stronger and uglier failure mode than a simple
+  protocol-level "no consent" response.
+
+Non-claims: no federation membership, no production trust-framework
+certification, no replacement for a deployer's own metadata, privacy, and
+incident-response obligations.
+
+### Phase 6b — Shibboleth IdP Upstream (planned)
+
+Purpose: exercise heavier academic-SAML realism (attribute-resolver,
+attribute-filter, persistent NameID) by replacing or adding a real Shibboleth
+IdP upstream of the same SATOSA proxy. Expected to need only metadata and
+attribute-name adjustments on the SATOSA side, not a redesign — confirming that
+reuse would itself be a finding. JVM-heavy and config-dense; scoped as its own
+multi-iteration build, not a quick follow-on to 6a.
+
 Planned work:
 
-- Document a proxy-lab topology.
-- Test whether claims survive protocol translation.
+- Document a proxy-lab topology with Shibboleth as the upstream IdP.
+- Test whether claims survive protocol translation through the same proxy.
 - Record where ownership, assurance, and incident-response evidence would need
   to live in a real deployment.
 

@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Pradeep Thiyagarajan
+#
+# RFIC-LAB-06 SAML2 backend (SAT-04): SATOSA acting as a SAML Service Provider
+# toward the reused LAB-02 SSP IdP. Exactly one IdP is present in `metadata:
+# local`, so SATOSA's own IdP-selection logic (satosa.backends.saml2.
+# SAMLBackend.get_idp_entity_id, confirmed by reading the pinned image's
+# source) auto-selects it -- no discovery service, no `?entityid=` param.
+#
+# Trust posture matches LAB-02's own synthetic-SP entry in
+# saml20-sp-remote.php: no AuthnRequest signing, no assertion encryption, only
+# the assertion is signed by the IdP. This keeps SATOSA's SP metadata trust on
+# the IdP side static (idp-overlay/metadata-lab06/saml20-sp-remote.php) --
+# no certificate exchange is required in either direction for this backend.
+module: satosa.backends.saml2.SAMLBackend
+name: Saml2
+config:
+  entityid_endpoint: true
+
+  sp_config:
+    key_file: backend.key
+    cert_file: backend.crt
+    # Empirically required (2026-07-01 runtime proof): the pinned image's
+    # bundled attribute-converter maps cover four of our five SAML attributes
+    # under our IdP's NameFormat, but not voPersonID (a REFEDS/AARC OID
+    # published years after those maps). `attributemaps/
+    # zz_rfic_lab06_vopersonid.py` extends the bundled map with it; entrypoint.sh
+    # merges that file into DATA_DIR/attributemaps at container start. See that
+    # file's header for why `allow_unknown_attributes` alone does NOT work here
+    # (a second, independent pysaml2/SATOSA bug -- dotted-nested-attribute
+    # lookup colliding with a raw OID's dots -- blocks it even when the
+    # attribute survives into `ava`).
+    attribute_map_dir: attributemaps
+    organization:
+      display_name: "RFIC Lab (synthetic)"
+      name: "RFIC Lab (synthetic)"
+      url: "https://satosa.localtest.me:8443"
+    contact_person:
+      - contact_type: technical
+        email_address: lab@example.org
+        given_name: "RFIC Lab"
+
+    metadata:
+      local: ["idp.xml"]
+
+    entityid: <base_url>/<name>/proxy_saml2_backend.xml
+    accepted_time_diff: 60
+
+    service:
+      sp:
+        authn_requests_signed: false
+        want_response_signed: false
+        want_assertions_signed: true
+        allow_unsolicited: true
+        endpoints:
+          assertion_consumer_service:
+            - [<base_url>/<name>/acs/post, "urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST"]
+        name_id_format: "urn:oasis:names:tc:SAML:2.0:nameid-format:transient"

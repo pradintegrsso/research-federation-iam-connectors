@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Pradeep Thiyagarajan
+#
+# RFIC-LAB-06 OpenID Connect frontend (SAT-05): SATOSA acting as an OP toward
+# the synthetic downstream OIDC SP driven by smoke.py. Client registered by
+# client_id in client_db.json (SAT-05).
+#
+# Operator guardrail #1 (2026-07-01, non-negotiable): do NOT try to make `sub`
+# mirror voPersonID. This SATOSA version's OIDC frontend
+# (satosa.frontends.openid_connect.OpenIDConnectFrontend, confirmed by reading
+# the pinned image's source) has no `sub_mirror_subject` option at all --
+# every subject is always a HashBasedSubjectIdentifierFactory pairwise hash.
+# `sub_hash_salt` is fixed here only so the hash is stable across container
+# restarts within one lab run, not to make `sub` predictable or meaningful.
+# The durable-subject proof rides entirely on the `voperson_id` claim.
+module: satosa.frontends.openid_connect.OpenIDConnectFrontend
+name: OIDC
+config:
+  signing_key_path: frontend.key
+  client_db_path: client_db.json
+  # Synthetic, non-secret. Lab is disposable; this is not a credential.
+  sub_hash_salt: "rfic-lab-local-only-not-a-secret-sub-salt-0000"
+  provider:
+    response_types_supported: ["code"]
+    subject_types_supported: ["pairwise"]
+    scopes_supported: ["openid", "email", "profile"]
+    id_token_lifetime: 3600
