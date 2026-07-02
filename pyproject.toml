@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "research-federation-iam-connectors"
-version = "0.1.0"
+version = "0.7.0"
 description = "Common IAM connector utilities for federated research infrastructure services."
 readme = "README.md"
 requires-python = ">=3.9"

@@ -1,0 +1,74 @@
+# OpenSSF Scorecard workflow — INERT TEMPLATE, not a live workflow.
+#
+# This file uses the `.yml.template` suffix on purpose. GitHub Actions only
+# discovers files under `.github/workflows/` matching `*.yml` or `*.yaml`;
+# a `.yml.template` file is invisible to the Actions runner and will never
+# execute until an operator explicitly renames it to `scorecard.yml`.
+#
+# See `docs/PUBLIC_HYGIENE_PREP.md` ("OpenSSF Scorecard — what it is and what
+# activating it requires") for the full, operator-gated activation path
+# (renaming this file is only step 1 of 5).
+#
+# This template is standard, unmodified OpenSSF Scorecard workflow shape
+# (https://github.com/ossf/scorecard-action) adapted only for this repo's
+# default branch name. No scores, badges, or compliance claims are made by
+# adding this template — none have run yet.
+
+name: Scorecard supply-chain analysis
+
+on:
+  # Runs weekly on the default branch. Also re-runs when branch protection
+  # rules change, since that affects several Scorecard checks.
+  schedule:
+    - cron: "30 2 * * 1"
+  push:
+    branches: ["main"]
+  branch_protection_rule:
+  workflow_dispatch:
+
+# Least-privilege token scope for this workflow specifically.
+permissions: read-all
+
+jobs:
+  analysis:
+    name: Scorecard analysis
+    runs-on: ubuntu-latest
+    permissions:
+      # Needed for Code Scanning upload of results.
+      security-events: write
+      # Needed for GitHub OIDC token if publish_results is set.
+      id-token: write
+      contents: read
+      actions: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run analysis
+        uses: ossf/scorecard-action@v2
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          # publish_results defaults to false. Setting it to true publishes
+          # results to the public OpenSSF dataset and enables a badge — an
+          # operator decision, not a default. See PUBLIC_HYGIENE_PREP.md
+          # step 3 ("Decide on a results-publishing mode").
+          publish_results: false
+
+      # Upload the results as an artifact so they can be reviewed before any
+      # decision is made about publishing or badging.
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SARIF file
+          path: results.sarif
+          retention-days: 5
+
+      # Upload to GitHub's Code Scanning dashboard for local review.
+      - name: Upload to code-scanning
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: results.sarif

@@ -117,6 +117,11 @@ parsing again.
   protocol endpoint. No federation membership, production proxy readiness, or
   trust-framework certification is claimed.
 
+See [docs/SATOSA_SHIBBOLETH_TROUBLESHOOTING.md](docs/SATOSA_SHIBBOLETH_TROUBLESHOOTING.md)
+for a symptom → cause → fix guide to the attribute-mediation and IdP-config issues
+found while running SATOSA in front of SimpleSAMLphp (LAB-06) and Shibboleth
+(LAB-06b) — local-runtime findings only, not production deployment guidance.
+
 See [docs/SHAREABILITY_THRESHOLD.md](docs/SHAREABILITY_THRESHOLD.md) for the
 public-release boundary and non-affiliation posture.
 

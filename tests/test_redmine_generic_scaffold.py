@@ -32,6 +32,7 @@ EXPECTED_FILES = {
     "config/locales/de.yml",
     "db/migrate/001_add_oidc_identifier_to_users.rb",
     "NEUTRALIZATION_NOTES.md",
+    "README.md",
 }
 
 # Plugin code tree excludes the prose NEUTRALIZATION_NOTES.md, which legitimately
@@ -176,3 +177,129 @@ def test_generic_scaffold_ruby_files_are_syntax_valid_when_ruby_is_available() -
             capture_output=True,
         )
         assert result.returncode == 0, result.stderr or result.stdout
+
+
+# --- Packaging: consumer-facing README (2026-07-02 hardening) ---------------
+
+
+def test_generic_scaffold_has_readme() -> None:
+    readme = SCAFFOLD / "README.md"
+    assert readme.exists()
+    assert len(readme.read_text().strip()) > 0
+
+
+def test_generic_scaffold_readme_states_proof_boundary_and_non_claims() -> None:
+    readme = (SCAFFOLD / "README.md").read_text()
+
+    # local_runtime_tested is the highest honest grade; never "validated".
+    assert "local_runtime_tested" in readme
+    assert "This is not a production-validated Redmine plugin package." in readme
+    assert "not a production-validated" in readme.lower()
+    assert "production-ready" not in readme.lower()
+    # Non-claims echoed from the LAB-03 receipt, verbatim.
+    assert "No production or institutional Redmine, IdP, or federation was contacted." in readme
+    assert "No Sirtfi, REFEDS, eduGAIN, DFN, HIFIS, or Helmholtz affiliation or" in readme
+    assert "not affiliated" in readme
+
+
+def test_generic_scaffold_readme_uses_placeholders_not_real_secrets() -> None:
+    readme = (SCAFFOLD / "README.md").read_text()
+
+    # The client-secret example must be a visible placeholder, and the only
+    # issuer-looking URL is the sanctioned example. No hardcoded federation
+    # namespace default (that lives in the separate src/ library, not here).
+    assert "your-client-secret" in readme
+    assert "login.example-federation.org" in readme
+    assert "helmholtz.de" not in readme.lower()
+
+
+def test_generic_scaffold_readme_is_excluded_from_code_branding_scan() -> None:
+    # The prose README (.md) is carved out of the no-branding code scan exactly
+    # like NEUTRALIZATION_NOTES.md, so it may name Helmholtz/HIFIS in the
+    # non-affiliation sentence.
+    assert (SCAFFOLD / "README.md") not in _code_files()
+
+
+# --- Security invariants: add-only static pins (2026-07-02 hardening) -------
+
+
+def test_generic_scaffold_pins_rs256_algorithm() -> None:
+    oidc_config = (SCAFFOLD / "lib/redmine_research_federation_oidc.rb").read_text()
+
+    # RS256 pinned: no 'none' / algorithm-confusion acceptance.
+    assert "algorithms: ['RS256']" in oidc_config
+
+
+def test_generic_scaffold_rejects_discovery_issuer_mismatch() -> None:
+    oidc_config = (SCAFFOLD / "lib/redmine_research_federation_oidc.rb").read_text()
+
+    assert 'raise "issuer mismatch: #{discovered_issuer}" unless discovered_issuer == issuer' in oidc_config
+
+
+def test_generic_scaffold_uses_constant_time_state_compare() -> None:
+    oidc_config = (SCAFFOLD / "lib/redmine_research_federation_oidc.rb").read_text()
+
+    # State comparison is constant-time (secure_compare), not a plain ==.
+    assert "ActiveSupport::SecurityUtils.secure_compare(" in oidc_config
+
+
+def test_generic_scaffold_neutral_defaults_are_off_by_default() -> None:
+    init = (SCAFFOLD / "init.rb").read_text()
+
+    assert "'enabled' => false," in init
+    assert "'auto_registration' => false," in init
+    assert "'issuer' => ''," in init
+    assert "'entitlement_namespace' => 'example.org'," in init
+    assert "'managed_group_prefix' => 'fed-'" in init
+    assert "'allowed_domains' => ''," in init
+
+
+def test_generic_scaffold_jit_is_gated_and_generates_password() -> None:
+    controller = (
+        SCAFFOLD / "app/controllers/research_federation_oidc_controller.rb"
+    ).read_text()
+
+    # JIT only runs when auto_registration is on, is domain-gated, and provisioned
+    # accounts get a generated password (no persisted federation secret).
+    assert "if user.nil? && auto_registration?" in controller
+    assert "def allowed_domain?(email)" in controller
+    assert "generate_password: true," in controller
+    # No OAuth token is written to a Redmine model.
+    assert "access_token:" not in controller
+    assert "update_column(:access_token" not in controller
+
+
+def test_generic_scaffold_subject_precedence_is_voperson_id_then_sub() -> None:
+    controller = (
+        SCAFFOLD / "app/controllers/research_federation_oidc_controller.rb"
+    ).read_text()
+
+    assert "subject = claims['voperson_id'].presence || claims['sub']" in controller
+
+
+def test_generic_scaffold_pins_jwt_gem_version() -> None:
+    gemfile = (SCAFFOLD / "Gemfile").read_text()
+
+    assert "gem 'jwt', '~> 2.7'" in gemfile
+
+
+def test_generic_scaffold_oidc_identifier_has_unique_index() -> None:
+    migration = (
+        SCAFFOLD / "db/migrate/001_add_oidc_identifier_to_users.rb"
+    ).read_text()
+
+    assert "add_index :users, :oidc_identifier, unique: true" in migration
+    assert "ActiveRecord::Migration[7.2]" in migration
+
+
+def test_generic_scaffold_callback_route_accepts_get_and_post() -> None:
+    routes = (SCAFFOLD / "config/routes.rb").read_text()
+
+    assert "via: %i[get post]," in routes
+
+
+def test_generic_scaffold_pins_redmine_version_floor() -> None:
+    init = (SCAFFOLD / "init.rb").read_text()
+
+    assert "requires_redmine version_or_higher: '6.0.0'" in init
+    assert "Redmine::Plugin.register :redmine_research_federation_oidc do" in init

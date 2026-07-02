@@ -27,6 +27,8 @@ from .posit_proxy import (
 from .limesurvey import (
     ADMIN_FLOW,
     DEFAULT_DEPROVISIONED_GROUP,
+    LIMESURVEY_NATIVE_IMPORT_COLUMNS,
+    LIMESURVEY_NATIVE_STRUCTURAL_DEFAULTS,
     PARTICIPANT_FLOW,
     LimeSurveyAccessPlan,
     LimeSurveyAdminClaimConfig,
@@ -46,6 +48,7 @@ from .limesurvey import (
     plan_group_reflection,
     plan_soft_deprovisioning,
     render_admin_user_import_csv,
+    render_admin_user_import_csv_native,
     render_admin_user_import_json,
 )
 from .jupyterhub import (
@@ -124,6 +127,8 @@ __all__ = [
     "workbench_proxy_config",
     "ADMIN_FLOW",
     "DEFAULT_DEPROVISIONED_GROUP",
+    "LIMESURVEY_NATIVE_IMPORT_COLUMNS",
+    "LIMESURVEY_NATIVE_STRUCTURAL_DEFAULTS",
     "PARTICIPANT_FLOW",
     "LimeSurveyAccessPlan",
     "LimeSurveyAdminClaimConfig",
@@ -143,6 +148,7 @@ __all__ = [
     "plan_group_reflection",
     "plan_soft_deprovisioning",
     "render_admin_user_import_csv",
+    "render_admin_user_import_csv_native",
     "render_admin_user_import_json",
     "ResearchFederationOAuthenticator",
     "build_jupyterhub_config_snippet",

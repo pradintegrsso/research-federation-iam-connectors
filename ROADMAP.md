@@ -316,6 +316,19 @@ Expected result:
 
 - LIMS lanes deepen only where the IAM boundary remains clear.
 
+Decision matrix: [`docs/LIMS_RUNTIME_DISCIPLINE_MATRIX.md`](docs/LIMS_RUNTIME_DISCIPLINE_MATRIX.md)
+(2026-07-02). Outcome — keep all four LIMS lanes source-mapped;
+`RFIC_LIMS_RUNTIME_BUILD_APPROVED=false` stands. Baobab = DO_NOT_BUILD (a lab adds
+no capability over its existing synthetic tests); SENAITE / OpenELIS / iSkyLIMS =
+NEEDS_OPERATOR_DECISION. If a single LIMS identity-plane runtime lab is ever
+elected, smallest-safest-first = iSkyLIMS > OpenELIS > SENAITE > Baobab, scoped to
+login / role-vocabulary / synthetic-users / synthetic-groups /
+synthetic-authorization-plans only. Category-shift note: a LIMS runtime lab proves
+app-internal RBAC, **not** the federation identity-claim contract that
+LAB-01 … LAB-06b prove — it must not be reported as extending the federation proof
+and gets no numbered Public-Release-Milestone entry alongside the federation-proxy
+labs.
+
 ## Public Release Milestones
 
 | Milestone | Candidate trigger |
