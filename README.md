@@ -1,134 +1,90 @@
 # Research Federation IAM Connectors
 
-Unofficial connector patterns and small implementation building blocks for
-federated research infrastructure services.
+Unofficial, practical building blocks for consuming **federated research-identity
+signals** in application connectors.
 
-The repository starts from a practical problem: decentralized research services
-often need to consume federated identity signals consistently, even when every
-target application has a different account, group, role, and provisioning model.
+Research platforms often receive the same federation signals — a durable subject
+identifier, affiliation, AARC-G069 entitlements, and profile attributes — but
+every service maps them differently into local users, groups, roles, and access
+plans. This repository provides small, tested helpers and local-runtime labs for
+those mappings.
 
-This is not a finished product and not an official HIFIS, Helmholtz, DFN, or
-eduGAIN project. It is a practitioner-built implementation workspace for common
-research-federation IAM patterns.
+It is **not** an official HIFIS, Helmholtz, DFN, eduGAIN, REFEDS, GÉANT, or AARC
+project, it claims **no production validation**, and it is licensed under
+**Apache-2.0**. See [DISCLAIMER.md](DISCLAIMER.md).
 
-## Scope
+## Start here
 
-The parent scope is broader than one application plugin. It covers reusable
-patterns for:
+1. **Common parser** — `src/research_federation_iam/` normalizes federation
+   claims and AARC-G069 entitlements. It is the first tested layer; every
+   connector reuses it rather than re-inventing entitlement parsing. Defaults are
+   Helmholtz-first (this repo's practitioner context); other federation
+   namespaces must be configured explicitly.
+2. **A runtime-proven lane** — Redmine, JupyterHub, LimeSurvey, or the
+   SATOSA SAML→OIDC federation proxy (see the table below).
+3. **Run it** — `bash validate.sh` (see [Quick start](#quick-start)).
 
-- OpenID Connect service integration.
-- Persistent research identity handling, especially stable federation-issued
-  identifiers such as `voperson_id`.
-- AARC-G069 style entitlement parsing.
-- Helmholtz-first defaults with explicit configuration for other federation
-  entitlement namespaces.
-- Group, role, and project mapping for applications.
-- Just-in-time provisioning where a target service supports it.
-- Defensive handling of absent or variably released attributes.
+## Proof state at a glance
 
-## Connector Lanes
+Each lane states its highest honest proof level. `local-runtime tested` means a
+synthetic, containerized end-to-end run; it is **not** production validation.
 
-| Lane | Status | Purpose |
+| Lane | Proof state | What it does |
 |---|---|---|
-| `connectors/redmine` | local_runtime_tested | Redmine 6 OIDC login, durable subject, and AARC-G069 group sync in a synthetic Keycloak lab. |
-| `connectors/jupyterhub` | local_runtime_tested | JupyterHub/OAuthenticator group and entitlement helper, proven in a synthetic Keycloak lab. |
-| `connectors/posit` | proxy_header_helper_offline_tested | Posit Workbench proxied-auth header helper. Reusable proxy-header identity behavior is runtime-tested with a neutral echo app; no Posit compatibility claim. |
-| `connectors/rshiny` | proxy_header_helper_offline_tested | Shiny Server `auth_proxy` header helper. Reusable proxy-header identity behavior is runtime-tested with a neutral echo app; no Shiny compatibility claim. |
-| `connectors/ilias` | profile_access_plan_helper_offline_tested | Learning-platform profile and access-plan helper. |
-| `connectors/efecte` | person_access_plan_helper_offline_tested | Service-management person/access-plan helper. |
-| `connectors/endnote` | eligibility_helper_offline_tested | Research-tool/license eligibility helper. |
-| `connectors/lims` | source_mapped_helper_offline_tested | Lab information management identity mapping; SENAITE source matrix and role-plan helper. |
-| `connectors/lims/baobab` | source_mapped_helper_offline_tested | Baobab LIMS (Plone/Bika-family) source matrix and lab-role-plan helper. |
-| `connectors/lims/openelis` | source_mapped_helper_offline_tested | OpenELIS Global 2 (Java/Spring LIS) source matrix and Spring-Security role-plan helper. |
-| `connectors/lims/iskylims` | source_mapped_helper_offline_tested | iSkyLIMS (Django genomics LIMS) source matrix and Django-group role-plan helper. |
-| `connectors/limesurvey` | local_runtime_tested | Survey platform administrator identity mapping, proven by importing a synthetic admin identity into LimeSurvey 6. |
+| Common parser (`src/research_federation_iam/`) | offline unit-tested | Claim + AARC-G069 entitlement normalization; the shared layer every connector reuses. |
+| Redmine OIDC | local-runtime tested (LAB-03) | Redmine 6 OIDC login, durable subject, and `fed-*` group sync in a synthetic Keycloak lab. |
+| JupyterHub | local-runtime tested (LAB-01) | OAuthenticator username/group/entitlement helper in a synthetic Keycloak lab. |
+| LimeSurvey | local-runtime tested (LAB-04) | Administrator-identity import into LimeSurvey 6. **v0.7.0** adds a native LimeSurvey 6 import serializer (`render_admin_user_import_csv_native`) emitting the fuller native column layout. Survey-response content is out of scope. |
+| Reusable proxy-header identity (Posit Workbench / R Shiny) | local-runtime tested (LAB-05) | Generic proxy-header identity behavior proven against a neutral echo upstream. No Posit/Shiny/Jupyter product-compatibility claim. |
+| SATOSA SAML→OIDC federation proxy | local-runtime tested (LAB-06 / 06b) | Claim survival through a real SATOSA proxy against a SimpleSAMLphp IdP (06) and a real Shibboleth IdP 5.x (06b). |
+| ILIAS / Efecte / EndNote | offline helper tested | Profile / person / eligibility access-plan helpers. Course-membership automation, ticket/request content, and license provisioning are respectively out of scope. |
+| LIMS: SENAITE / Baobab / OpenELIS / iSkyLIMS | source-mapped (offline) | Source-spec matrices + role-plan helpers pinned to public upstream commits. No runtime, no JSON/REST API, no user/group/role mutation, no lab/clinical data — see [docs/LIMS_RUNTIME_DISCIPLINE_MATRIX.md](docs/LIMS_RUNTIME_DISCIPLINE_MATRIX.md). |
 
-The first tested layer is the common claim and entitlement parser under
-`src/research_federation_iam/`. It defaults to Helmholtz AAI entitlement and
-affiliation conventions because this repo starts from that practitioner context;
-other federation namespaces must be configured explicitly. Application-specific
-connectors should reuse that layer rather than each inventing entitlement
-parsing again.
+## Local-runtime labs
 
-## Current Proof State
+Seven local-runtime labs prove the claim contract end-to-end, each reproducible
+from a clean container rebuild with synthetic personas only:
 
-- Common claim parser: implemented and unit tested.
-- JupyterHub helper lane: implemented and unit tested offline.
-- Redmine lane: neutral generic scaffold is local-runtime tested against Redmine
-  6 + synthetic Keycloak; source scaffold remains read-only provenance.
-- Posit/Shiny lane: proxied-auth header mapping and config-snippet helpers are
-  implemented and unit tested offline.
-- LimeSurvey lane: administrator identity import and access-plan helper is
-  implemented and unit tested offline, with survey-response content explicitly
-  out of scope. The upstream `AuthHelmholtzAAI` PHP plugin source is also
-  captured as a source scaffold and mapped into a source-backed feature matrix.
-  LS-F04/LS-F05 entitlement matching and local group derivation are implemented
-  as pure Python helpers.
-- ILIAS lane: profile-field and access-plan helper is implemented and unit
-  tested offline, with course-membership automation explicitly out of scope.
-- Efecte lane: person/access-plan helper is implemented and unit tested
-  offline, with ticket/request content explicitly out of scope.
-- EndNote lane: affiliation and entitlement eligibility helper is implemented
-  and unit tested offline, with provisioning explicitly out of scope.
-- LIMS lane: SENAITE source matrix and role-plan helper are implemented and
-  unit tested offline. No generic or runtime LIMS connector exists yet.
-- Baobab LIMS lane: source-spec matrix (14 BB-Fnn features pinned to
-  `BaobabLims/baobab.lims@78e2746`, GPL-3.0) and a conservative Bika-family
-  lab-role-plan helper are implemented and unit tested offline. Plone/Bika-family
-  sibling to SENAITE; no JSON API, user/group/role mutation, or lab data in scope.
-- OpenELIS Global 2 lane: source-spec matrix (14 OE-Fnn features pinned to
-  `DIGI-UW/OpenELIS-Global-2@8af0bf8`, MPL-2.0) and a Spring-Security role-plan
-  helper are implemented and unit tested offline. No runtime, SAML/login flow, or
-  clinical/patient/result data in scope.
-- iSkyLIMS lane: source-spec matrix (14 IS-Fnn features pinned to
-  `BU-ISCIII/iskylims@51dd187`, GPL-3.0) and a Django-group role-plan helper are
-  implemented and unit tested offline. Only the two Django groups actually defined
-  in source (`WetlabManager`, `ServiceManager`) are modeled — none invented. No
-  runtime, REST API, Django user/group/role mutation, or wet-lab/dry-lab/clinic
-  sample/sequencing/patient data in scope.
-- Application connector packages: not production-ready.
-- Live target validation: not performed.
-- Public GitHub publication: shareability hard gates are satisfied and the
-  sanitized public mirror is published at
-  <https://github.com/pradintegrsso/research-federation-iam-connectors>.
-- RFIC-LAB-01 Keycloak + JupyterHub: local-runtime smoke passed with a synthetic
-  Keycloak realm, JupyterHub/OAuthenticator config, and RFIC claim/group mapping.
-  This is local-runtime validation only, not production validation.
-- RFIC-LAB-02 SimpleSAMLphp attribute release: local-runtime smoke passed across
-  six synthetic personas; SAML attributes map into the RFIC claim contract.
-- RFIC-LAB-03 Redmine OIDC: local-runtime smoke passed with Redmine 6,
-  PostgreSQL 16, and synthetic Keycloak; proof includes session establishment,
-  durable subject persistence, and `fed-*` group sync.
-- RFIC-LAB-04 LimeSurvey admin identity: local-runtime smoke passed with
-  LimeSurvey 6 + MariaDB; proof includes native administrator import and live
-  `lime_users` verification, with survey-response and password-transport
-  boundaries held.
-- RFIC-LAB-05 reusable proxy-header identity: local-runtime smoke passed with a
-  generic gateway and neutral echo upstream; proof includes stable subject
-  headers, deterministic attribute/group mapping, inbound spoof stripping,
-  fail-closed behavior, and no password/token/session-cookie persistence. This
-  does not claim Posit, Shiny, or Jupyter product compatibility.
-- RFIC-LAB-06 SATOSA SAML→OIDC federation proxy: local-runtime smoke passed,
-  reproduced twice from a clean rebuild. Reuses the LAB-02 SimpleSAMLphp IdP
-  unchanged as the upstream SAML source, adds a pinned-digest SATOSA proxy
-  (SAML2 backend + OpenID Connect frontend), and drives a synthetic downstream
-  OIDC client through all six synthetic personas. Proves the claim contract is
-  transport-agnostic across a real SAML→OIDC translation, not just a single
-  protocol endpoint. No federation membership, production proxy readiness, or
-  trust-framework certification is claimed.
+1. **LAB-01** — Keycloak + JupyterHub (OIDC).
+2. **LAB-02** — SimpleSAMLphp SAML attribute release (six synthetic personas into
+   the RFIC claim contract).
+3. **LAB-03** — Redmine 6 OIDC (session, durable subject, `fed-*` group sync).
+4. **LAB-04** — LimeSurvey 6 admin identity (native import + live `lime_users`
+   verification; survey-response and password-transport boundaries held).
+5. **LAB-05** — reusable proxy-header identity (stable subject headers, spoof
+   stripping, fail-closed, no password/token/cookie).
+6. **LAB-06** — SATOSA SAML→OIDC federation proxy, **SimpleSAMLphp** upstream.
+7. **LAB-06b** — the same SATOSA proxy against a real **Shibboleth Identity
+   Provider 5.x** upstream, showing the claim contract survives a second, heavier,
+   JVM-based IdP with only a retargeted metadata URL and BASE change.
 
-See [docs/SATOSA_SHIBBOLETH_TROUBLESHOOTING.md](docs/SATOSA_SHIBBOLETH_TROUBLESHOOTING.md)
-for a symptom → cause → fix guide to the attribute-mediation and IdP-config issues
-found while running SATOSA in front of SimpleSAMLphp (LAB-06) and Shibboleth
-(LAB-06b) — local-runtime findings only, not production deployment guidance.
+All are **local-runtime validation only**. See [ROADMAP.md](ROADMAP.md) and each
+lab's own receipt for exact proof state, and
+[docs/SATOSA_SHIBBOLETH_TROUBLESHOOTING.md](docs/SATOSA_SHIBBOLETH_TROUBLESHOOTING.md)
+for a symptom → cause → fix guide to the SATOSA/Shibboleth attribute-mediation and
+IdP-config findings (local-runtime findings only, not production deployment
+guidance).
 
-See [docs/SHAREABILITY_THRESHOLD.md](docs/SHAREABILITY_THRESHOLD.md) for the
-public-release boundary and non-affiliation posture.
+## What is not claimed
 
-See [ROADMAP.md](ROADMAP.md) for the planned path from offline helper tests to
-local-runtime IdP and connector validation.
+- **Not a finished product**, and not an official AARC / GÉANT / eduGAIN / REFEDS
+  / HIFIS / Helmholtz / DFN project.
+- **No production validation** of any target service (Redmine, LimeSurvey,
+  JupyterHub, Posit, Shiny, SATOSA, Shibboleth, SimpleSAMLphp, or any LIMS), and
+  no production readiness for the application connectors.
+- **No federation membership** and **no trust-framework certification**
+  (Sirtfi / REFEDS R&S / REFEDS CoCo).
+- **No live target contact** — zero external API calls; no live OIDC/SAML/LDAP
+  exchange or token introspection anywhere in the helpers or tests.
+- **No product-compatibility claim** for the proxy-header lane (the runtime
+  upstream is a neutral echo app, not Posit/Shiny/Jupyter).
+- **No LIMS runtime lab** — the four LIMS lanes are source-mapped only; no JSON /
+  REST API calls, no Plone/Django/Spring user/group/role mutation.
+- **No data-plane handling** of survey-response, lab, sample, result, report,
+  sequencing, specimen, biospecimen, clinical, patient, ticket/request, course, or
+  license/notebook data — every connector enforces a named out-of-scope boundary.
 
-## Federation Trust, Security & Citation
+## Federation trust, security & citation
 
 - **Federation alignment**: how these helpers relate to AARC-G069, REFEDS R&S,
   Sirtfi, and the REFEDS Data Protection Code of Conduct 2.0 —
@@ -138,10 +94,12 @@ local-runtime IdP and connector validation.
   [KIT-SCC/AarcEntitlement](https://github.com/KIT-SCC/AarcEntitlement) —
   [docs/matrices/aarc_g069_conformance.json](docs/matrices/aarc_g069_conformance.json)
   + `tests/test_aarc_g069_conformance.py`.
-- **Security disclosure**: [SECURITY.md](SECURITY.md) (private reporting; this is a
+- **Security disclosure**: [SECURITY.md](SECURITY.md) (private reporting; a
   disclosure policy, not a certification).
-- **Citation**: [CITATION.cff](CITATION.cff) (license present; Zenodo DOI added
-  after first public tagged release).
+- **Citation**: [CITATION.cff](CITATION.cff) cites the stable Zenodo **concept
+  DOI** [`10.5281/zenodo.21062249`](https://doi.org/10.5281/zenodo.21062249), which
+  does not change across versions; each tagged public release is also archived
+  under its own Zenodo version DOI.
 
 This repository is unofficial and not affiliated with AARC, GÉANT, eduGAIN,
 REFEDS, HIFIS, or Helmholtz — see [DISCLAIMER.md](DISCLAIMER.md).
@@ -156,15 +114,15 @@ grant (valuable for identity code).
 Vendored / source-mapped upstream material retains its **own** upstream license
 and is **not** covered by Apache-2.0 — see [NOTICE](NOTICE) (Redmine plugin
 scaffold; the LimeSurvey `AuthHelmholtzAAI` upstream source). The LIMS and other
-source-spec matrices only *describe* public upstream projects under their licenses;
-no upstream source is vendored for them.
+source-spec matrices only *describe* public upstream projects under their
+licenses; no upstream source is vendored for them.
 
 Before adding another connector lane, check
 [docs/CONNECTOR_SOURCE_INVENTORY_2026-06-20.md](docs/CONNECTOR_SOURCE_INVENTORY_2026-06-20.md)
-so prior local or upstream implementations are captured before new helper code
-is written.
+so prior local or upstream implementations are captured before new helper code is
+written.
 
-## Quick Start
+## Quick start
 
 ```bash
 python3 -m venv .venv
@@ -182,7 +140,7 @@ python3 -m pip install -e ".[dev,jupyterhub]"
 
 See [docs/JUPYTERHUB_OPTIONAL_RUNTIME.md](docs/JUPYTERHUB_OPTIONAL_RUNTIME.md).
 
-## Source Corpus
+## Source corpus
 
 This repo is derived from local implementation research in
 an earlier offline implementation-research corpus, especially its OIDC, AARC-G069, Redmine, and
