@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 jobs:
-  validate:
+  tests:
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -30,3 +30,13 @@ jobs:
         run: python -m pip install -e ".[dev]"
       - name: Validate
         run: bash validate.sh
+
+  # The branch rule requires a check named "validate". It passes only when every
+  # Python version above passed, and fails when any failed or was skipped.
+  validate:
+    needs: tests
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: All Python versions passed
+        run: test "${{ needs.tests.result }}" = success
