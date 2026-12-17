@@ -34,10 +34,10 @@
 # none of that is secret material.
 FROM eclipse-temurin:17-jdk-jammy
 
-ARG IDP_VERSION=5.2.3
-ARG IDP_SHA256=8d7a43e8e2698cf06dbefec20d98bba4eb15d27b4dd1af4e63f367e8597311ff
-ARG JETTY_VERSION=12.1.10
-ARG JETTY_SHA256=e7f478fe6ae68b18427de9aa5db65c3702d2618e75a7f217faf4f88e1182a9be
+ARG IDP_VERSION=5.3.0
+ARG IDP_SHA256=ab24334cddbd155f72af1ec8d5285f9cdcf092da4228c46504a585759dea1468
+ARG JETTY_VERSION=12.1.16
+ARG JETTY_SHA256=e45d92f3fde69e9f049641c5d2684a780bfdbc7f6782802b425d12c1a3e16037
 
 # Nashorn JS engine (T1 source: Maven Central) + its ASM runtime deps.
 # Empirically required (2026-07-01): JDK 15+ removed the built-in Nashorn
@@ -65,9 +65,11 @@ RUN apt-get update \
 # ---------------------------------------------------------------------------
 # Pinned official Shibboleth IdP distribution (SHIB-01). Source only -- the
 # actual /opt/shibboleth-idp instance is created fresh by entrypoint.sh.
+# Uses the /archive/ path on purpose: shibboleth.net removes a superseded
+# version from the top-level path, which breaks a pinned build later.
 # ---------------------------------------------------------------------------
 RUN curl -fsSL -o /tmp/idp.tar.gz \
-        "https://shibboleth.net/downloads/identity-provider/${IDP_VERSION}/shibboleth-identity-provider-${IDP_VERSION}.tar.gz" \
+        "https://shibboleth.net/downloads/identity-provider/archive/${IDP_VERSION}/shibboleth-identity-provider-${IDP_VERSION}.tar.gz" \
     && echo "${IDP_SHA256}  /tmp/idp.tar.gz" | sha256sum -c - \
     && mkdir -p /opt/idp-src \
     && tar -xzf /tmp/idp.tar.gz -C /opt/idp-src --strip-components=1 \
@@ -83,7 +85,7 @@ RUN curl -fsSL -o /tmp/jetty-home.tar.gz \
     && tar -xzf /tmp/jetty-home.tar.gz -C /opt/jetty-home --strip-components=1 \
     && rm /tmp/jetty-home.tar.gz
 
-# jetty-base: HTTP + HTTPS/SSL, ee11 (Servlet 6.1, matching IdP 5.2.3's own
+# jetty-base: HTTP + HTTPS/SSL, ee11 (Servlet 6.1, matching IdP 5.x's own
 # requirement), deploy/webapp/jsp/jstl/annotations/plus/servlets so idp.war
 # (a standard servlet + JSP + JSTL webapp) can be deployed. --approve-all-
 # licenses avoids an interactive prompt for the JSP/JSTL modules' bundled

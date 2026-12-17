@@ -20,17 +20,9 @@ config:
   sp_config:
     key_file: backend.key
     cert_file: backend.crt
-    # Empirically required for 6a, unchanged for 6b: the pinned image's
-    # bundled attribute-converter maps cover four of our five SAML attributes
-    # under our IdP's NameFormat, but not voPersonID (a REFEDS/AARC OID
-    # published years after those maps). `attributemaps/
-    # zz_rfic_lab06b_vopersonid.py` extends the bundled map with it; entrypoint.sh
-    # merges that file into DATA_DIR/attributemaps at container start. See that
-    # file's header for why `allow_unknown_attributes` alone does NOT work here
-    # (a second, independent pysaml2/SATOSA bug -- dotted-nested-attribute
-    # lookup colliding with a raw OID's dots -- blocks it even when the
-    # attribute survives into `ava`).
-    attribute_map_dir: attributemaps
+    # No custom attribute maps: pysaml2's bundled maps cover all five attributes.
+    # voPersonID has been in them since pysaml2 7.2.0 (2022); an older pysaml2
+    # needs a custom converter (docs/SATOSA_SHIBBOLETH_TROUBLESHOOTING.md).
     organization:
       display_name: "RFIC Lab (synthetic)"
       name: "RFIC Lab (synthetic)"

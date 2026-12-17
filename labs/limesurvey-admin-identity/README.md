@@ -55,7 +55,7 @@ Runtime (Docker), from the lab directory:
 
 ```bash
 cd labs/limesurvey-admin-identity
-docker compose up -d
+docker compose up -d --wait
 python3 smoke.py --json      # expect ok=true, proof_state=local_runtime_tested
 docker compose down -v
 ```

@@ -30,8 +30,7 @@ Do not sync this repository to public GitHub until all hard gates below are met.
 - [x] License chosen (Apache-2.0) + `LICENSE` + `NOTICE` added + SPDX headers
       applied to all original `src/`/`tests/` Python + `license` set in
       `pyproject.toml` and `CITATION.cff`.
-- [x] Operator publish checklist exists:
-      `docs/PUBLISH_OPERATOR_CHECKLIST.md`.
+- [x] Publish checklist exists (kept outside the public tree).
 - [ ] Zenodo DOI minted from the first tagged release (requires the public repo +
       a release; add the `doi:` to `CITATION.cff` afterwards).
 - [ ] (Optional) Full REUSE compliance — per-file SPDX on docs/JSON/YAML, not just

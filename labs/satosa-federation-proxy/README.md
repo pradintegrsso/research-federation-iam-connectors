@@ -44,7 +44,7 @@ SimpleSAMLphp IdP  (reused from RFIC-LAB-02, unchanged, synthetic personas)
 | Component | Where | Hostname |
 |---|---|---|
 | SimpleSAMLphp IdP (RFIC-LAB-02, reused unchanged) | `../simplesamlphp-attribute-release/idp` build context | `idp.localtest.me:8081` → 127.0.0.1 |
-| SATOSA proxy | `satosa/` Docker build, pinned `satosa/satosa` image digest | `satosa.localtest.me:8443` → 127.0.0.1 |
+| SATOSA proxy | `satosa/` Docker build, pinned official `satosa:8.6.0` image | `satosa.localtest.me:8443` → 127.0.0.1 |
 | Downstream OIDC SP | synthetic in-script test client in `smoke.py` | n/a — consumes the released tokens/claims directly |
 
 `*.localtest.me` resolves to `127.0.0.1` with no `/etc/hosts` edit. SATOSA
@@ -78,7 +78,7 @@ The other metadata direction — SATOSA trusting the IdP — **does** need a liv
 fetch, because the IdP's SAML signing certificate is regenerated every
 container start (LAB-02's own `idp/entrypoint.sh`). `satosa/entrypoint.sh`
 fetches `http://idp:8080/module.php/saml/idp/metadata` once, over the internal
-compose network, before SATOSA's own metadata generation runs — safe, because
+compose network, before SATOSA starts — safe, because
 `depends_on: idp: condition: service_healthy` guarantees the IdP is already up.
 
 ## Synthetic personas (reused from RFIC-LAB-02, unchanged)
@@ -94,51 +94,30 @@ compose network, before SATOSA's own metadata generation runs — safe, because
 
 ## Attribute mediation table
 
-`satosa/internal_attributes.yaml` is the proof surface (SAT-03) — and the
-central empirical finding of this lab. Confirmed by feeding a real captured
-assertion straight into `SAMLBackend.sp.parse_authn_request_response()` inside
-the pinned image and printing the resulting `ava` dict AND the mapped internal
-attributes (source reading alone was misleading here — see note below):
-pysaml2's bundled attribute-converter maps load by default (there is no "no
-translation" mode), and the one map whose `identifier` matches our IdP's
-NameFormat (`urn:oasis:names:tc:SAML:2.0:attrname-format:uri`) — `saml_uri.py`
-— **does** cover the classic eduPerson / UCL-dir-pilot / Netscape-LDAP OIDs.
-Four of our five attributes arrive already translated to a friendly name.
-**voPersonID does not** — it is a REFEDS/AARC schema attribute published years
-after pysaml2's classic bundled maps, so it has no entry anywhere:
+`satosa/internal_attributes.yaml` is the proof surface (SAT-03). pysaml2's bundled
+attribute-converter maps always run first, and the one matching our IdP's
+NameFormat (`urn:oasis:names:tc:SAML:2.0:attrname-format:uri`), `saml_uri.py`,
+renames all five attributes to friendly names before SATOSA reads this file:
 
 | SAML attribute as released | Arrives in SATOSA's `ava` as | SATOSA internal name | OIDC claim |
 |---|---|---|---|
-| `urn:oid:1.3.6.1.4.1.25178.4.1.6` (voPersonID) | `voPersonID` (custom converter, see below) | `voperson_id` | `voperson_id` |
+| `urn:oid:1.3.6.1.4.1.25178.4.1.6` (voPersonID) | `voPersonID` (pysaml2-translated, since 7.2.0) | `voperson_id` | `voperson_id` |
 | `urn:oid:1.3.6.1.4.1.5923.1.1.1.7` (eduPersonEntitlement) | `eduPersonEntitlement` (pysaml2-translated) | `entitlement` | `eduperson_entitlement` |
 | `urn:oid:1.3.6.1.4.1.5923.1.1.1.9` (eduPersonScopedAffiliation) | `eduPersonScopedAffiliation` (pysaml2-translated) | `affiliation` | `eduperson_scoped_affiliation` |
 | `urn:oid:0.9.2342.19200300.100.1.3` (mail) | `mail` (pysaml2-translated) | `mail` | `email` |
 | `urn:oid:2.16.840.1.113730.3.1.241` (displayName) | `displayName` (pysaml2-translated) | `displayname` | `name` |
 
-This asymmetry is exactly the deployment-relevant fact a proxy hides: an
-integrator reading only the wire format (raw OID Names, no `FriendlyName=`
-attribute anywhere in the assertion XML) would reasonably map every attribute
-by its OID — and get four of five silently wrong, because the *proxy's own
-bundled library* renames them in flight before the operator's own mapping file
-ever runs.
+An integrator reading only the wire format (raw OID Names, no `FriendlyName=`)
+would reasonably map every attribute by its OID and get all of them silently
+wrong, because the proxy's own library renames them in flight.
 
-**voPersonID needed two more fixes, not one.** First finding:
-`sp_config.allow_unknown_attributes: true` lets an unmapped attribute survive
-into `ava` under its raw OID name instead of being silently dropped — but that
-alone was not enough. Second, independent finding: SATOSA's own
-`AttributeMapper._get_nested_attribute_value()` splits the
-internal_attributes.yaml `saml:` name on `.` (for nested-attribute-template
-support), and a raw OID URI is nothing but dots, so the lookup fails a second
-time in a completely different layer even once the attribute survives into
-`ava`. The actual fix — `satosa/attributemaps/zz_rfic_lab06_vopersonid.py`, a
-custom pysaml2 attribute-converter map loaded via `attribute_map_dir:
-attributemaps` — gives voPersonID a dot-free friendly name (`voPersonID`)
-exactly like the other four attributes already have, which is what a real
-SATOSA deployment would do for any attribute pysaml2 doesn't ship a map for.
-`allow_unknown_attributes` turned out to be unnecessary once the custom map is
-in place and was removed.
+**Changed in v0.8.0.** Earlier releases of this lab ran a SATOSA image from July
+2021 whose pysaml2 did not know voPersonID, and added a custom converter. Current
+pysaml2 makes it unnecessary, so it was removed. See
+[the troubleshooting guide](../../docs/SATOSA_SHIBBOLETH_TROUBLESHOOTING.md#4-vopersonid-on-an-old-pysaml2-needs-a-custom-converter)
+if you are on an older version.
 
-**A third, harsher finding, discovered via `dave-missing-id`:** SATOSA's core
+**A harsher finding, discovered via `dave-missing-id`:** SATOSA's core
 `user_id_from_attrs` lookup (`satosa/base.py _auth_resp_callback_func`) is an
 *unguarded* dict access —
 `internal_response.attributes[attr]` for each attribute named in
@@ -158,11 +137,10 @@ proof (see guardrail below).
 
 ## Operator guardrails (non-negotiable, 2026-07-01)
 
-1. **`sub` is never asserted as the durable subject.** This SATOSA version's
-   OIDC frontend has no `sub_mirror_subject` option at all (confirmed by
-   reading `satosa.frontends.openid_connect.OpenIDConnectFrontend` in the
-   pinned image) — every subject is a `HashBasedSubjectIdentifierFactory`
-   pairwise hash, unconditionally. The durable-subject proof is: `voperson_id`
+1. **`sub` is never asserted as the durable subject.** Every subject here is a
+   `HashBasedSubjectIdentifierFactory` pairwise hash. SATOSA's optional
+   `sub_mirror_public` (8.2.0+) applies to the `public` subject type only and is
+   left off. The durable-subject proof is: `voperson_id`
    survives as an OIDC claim, and `normalize_claims(..., required_subject_claims=("voperson_id",))`
    returns it as `subject_key` — never falling back to `sub`.
 2. **6a is straight-through.** `MICRO_SERVICES: []` — no entitlement
@@ -181,7 +159,7 @@ Runtime (Docker), from the lab directory:
 
 ```bash
 cd labs/satosa-federation-proxy
-docker compose up -d --build
+docker compose up -d --build --wait
 python3 smoke.py --json
 docker compose down -v
 ```
@@ -206,8 +184,7 @@ and the persona-by-persona result are recorded in the lab receipt.
 ## Teardown
 
 `docker compose down -v` removes both containers and their volumes. All
-signing material (`https.key/crt`, `backend.key/crt`, `frontend.key`,
-`metadata.key/crt`) is generated inside the SATOSA container only, at every
+signing material (`https.key/crt`, `backend.key/crt`, `frontend.key`) is generated inside the SATOSA container only, at every
 container start, and is never written back to the repo.
 
 ## Phase 6b

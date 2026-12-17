@@ -8,3 +8,6 @@ A receipt is written only after an actual run and grades the proof state honestl
 (`local_runtime_tested` requires the RFIC identity record to be imported into a
 real LimeSurvey and verified in its database). The survey-response boundary and
 no-password-transport invariants are asserted every run.
+
+The newest run of every lab is in
+[`labs/RUNTIME_RECEIPT_v0.8.0_2026-12-17.md`](../../RUNTIME_RECEIPT_v0.8.0_2026-12-17.md).

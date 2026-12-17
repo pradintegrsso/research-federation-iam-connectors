@@ -28,11 +28,9 @@ academic-federation-standard IdP implementation (attribute resolver with a
 real transcoding/attribute-registry layer, JAAS-based authentication, a full
 Spring-driven webflow login UI). Proving the same mediation survives a
 *second*, architecturally very different upstream IdP is the actual finding:
-SATOSA's own config needed **no redesign** — only a retargeted metadata URL,
-a different BASE hostname/port, and (empirically, see the runtime receipt)
-the exact same custom `voPersonID` attribute-converter map already built for
-6a. That reuse-with-trivial-retarget is itself the deployment-relevant fact
-this lab surfaces, exactly as the canon's Phase 6b seed predicted.
+SATOSA's own config needed **no redesign** — only a retargeted metadata URL and a
+different BASE hostname/port. That reuse-with-trivial-retarget is itself the
+deployment-relevant fact this lab surfaces, as the canon's Phase 6b seed predicted.
 
 ## Topology
 
@@ -49,8 +47,8 @@ Shibboleth Identity Provider 5.x  (real, pinned official distribution, synthetic
 
 | Component | Where | Hostname |
 |---|---|---|
-| Shibboleth IdP 5.2.3 | `idp/` Docker build, installed fresh at container start | `idp-shib.localtest.me:443` → 127.0.0.1 (browser-facing HTTPS); internal plain HTTP on 8080 for SATOSA's own metadata fetch only |
-| SATOSA proxy | `satosa/` Docker build, pinned `satosa/satosa` image digest, reused from 6a | `satosa-shib.localtest.me:8446` → 127.0.0.1 |
+| Shibboleth IdP 5.3.0 | `idp/` Docker build, installed fresh at container start | `idp-shib.localtest.me:443` → 127.0.0.1 (browser-facing HTTPS); internal plain HTTP on 8080 for SATOSA's own metadata fetch only |
+| SATOSA proxy | `satosa/` Docker build, pinned official `satosa:8.6.0` image, reused from 6a | `satosa-shib.localtest.me:8446` → 127.0.0.1 |
 | Downstream OIDC SP | synthetic in-script test client in `smoke.py` | n/a — consumes the released tokens/claims directly |
 
 `*.localtest.me` resolves to `127.0.0.1` with no `/etc/hosts` edit. **This lab
@@ -74,9 +72,9 @@ standard's own implicit-port convention.
 
 ## The Shibboleth IdP build (the heaviest part of this lab)
 
-- **Pinned official distribution**: `shibboleth-identity-provider-5.2.3.tar.gz`
+- **Pinned official distribution**: `shibboleth-identity-provider-5.3.0.tar.gz`
   direct from `shibboleth.net`, sha256-verified in `idp/Dockerfile`.
-- **Pinned official Jetty runtime**: Eclipse `jetty-home-12.1.10` direct from
+- **Pinned official Jetty runtime**: Eclipse `jetty-home-12.1.16` direct from
   Maven Central, sha256-verified. Confirmed as the correct major version and
   **`ee11`** environment (Jakarta Servlet 6.1) by extracting and reading the
   official Shibboleth JettyBasePlugin's own shipped `webapps/idp.xml`
@@ -98,13 +96,12 @@ standard's own implicit-port convention.
 - **Per-persona attributes via a Script DataConnector**
   (`idp/conf-overlay/attribute-resolver.xml`): a single JavaScript
   DataConnector holding the six-persona attribute table (mirroring
-  `authsources.php` again), branching on the built-in `uid`
-  (`PrincipalName`) AttributeDefinition. Confirmed against the real
+  `authsources.php` again), branching on the username from
+  `resolutionContext.getPrincipal()`. Confirmed against the real
   `ScriptedDataConnector$DataConnectorScriptEvaluator` class (disassembled
   from the pinned distribution's own `shib-attribute-resolver-impl-5.2.3.jar`)
   for the exact script-binding contract (`connectorResults`,
-  `resolutionContext`, `profileContext`, and each declared
-  `InputAttributeDefinition` dependency bound under its own id).
+  `resolutionContext`, `profileContext`).
 - **The IdP itself is installed fresh at every container start**
   (`idp/entrypoint.sh` runs `install.sh --noPrompt` into an ephemeral,
   never-committed target directory) — signing, encryption, backchannel, and
@@ -130,24 +127,20 @@ standard's own implicit-port convention.
 because Shibboleth's own **built-in** attribute transcoding registry
 (`conf/attributes/eduPerson.xml`, `inetOrgPerson.xml` — confirmed by
 extracting and reading the real files bundled in
-`idp-conf-impl-5.2.3.jar`) already covers `eduPersonEntitlement`,
+`idp-conf-impl-5.2.3.jar`, checked again in 5.3.0) already covers `eduPersonEntitlement`,
 `eduPersonScopedAffiliation`, `mail`, and `displayName` with zero explicit
 encoder configuration — but has **no entry anywhere** for `voPersonID`
 (confirmed by grepping every shipped registry file for `voPerson` /
 `25178.4.1.6`; only unrelated SCHAC attributes sharing the same Private
-Enterprise Number matched). This is the *exact same* asymmetry SATOSA's own
-`internal_attributes.yaml` documents on the pysaml2 side for 6a: four classic
-eduPerson attributes handled by a bundled library default, one REFEDS/AARC
-attribute needing an explicit custom rule. RFIC-LAB-06b empirically
-re-confirms this asymmetry at the **other end** of the same SAML→OIDC
-translation — a deployment-relevant fact that generalizes across both
-IdP implementations tested so far.
+Enterprise Number matched). pysaml2 on the proxy side had the same gap until
+7.2.0 (2022) and has since closed it, so today only the IdP end needs a custom
+rule. Check both ends when a newer REFEDS/AARC attribute goes missing.
 
 ## Operator guardrails (carried over from 6a, unchanged)
 
-1. **`sub` is never asserted as the durable subject.** SATOSA's OIDC frontend
-   has no `sub_mirror_subject` option; every subject is a
-   `HashBasedSubjectIdentifierFactory` pairwise hash. The durable-subject
+1. **`sub` is never asserted as the durable subject.** Every subject is a
+   `HashBasedSubjectIdentifierFactory` pairwise hash (the optional
+   `sub_mirror_public` is left off). The durable-subject
    proof is: `voperson_id` survives as an OIDC claim, and
    `normalize_claims(..., required_subject_claims=("voperson_id",))` returns
    it as `subject_key`.
@@ -167,10 +160,14 @@ Runtime (Docker), from the lab directory:
 
 ```bash
 cd labs/satosa-shibboleth-federation-proxy
-docker compose up -d --build
+docker compose up -d --build --wait
 python3 smoke.py --json
 docker compose down -v
 ```
+
+The IdP needs port 443 on your machine (see above), which rootless Docker and Podman
+cannot use by default. `RFIC_SHIB_IDP_HTTPS_PORT` moves the published port, but the
+IdP still sends clients to port 443, so `smoke.py` then needs a redirect to your port.
 
 The Shibboleth IdP is a full JVM webapp installed fresh at container start —
 expect boot latency well beyond 6a's SimpleSAMLphp lab (in practice the first
@@ -180,7 +177,9 @@ webapp deployment). The runtime smoke moves the proof state to
 `local_runtime_tested` only if every persona check passes. Grades: `proxy_up`
 → `saml_backend_wired` → `oidc_frontend_wired` → `local_runtime_tested`.
 
-**Proof state: `local_runtime_tested`** (2026-07-01), reproduced twice from a
+**Proof state: `local_runtime_tested`** with the versions above
+([v0.8.0 receipt](../RUNTIME_RECEIPT_v0.8.0_2026-12-17.md)). The first proof, on
+2026-07-01 with Shibboleth 5.2.3 and the old SATOSA image, was reproduced twice from a
 clean `down -v`, all six personas `match=true` both times. Exact reproduce
 commands, the mediation table, and six distinct empirical findings (why plain
 HTTP didn't work, why assertion encryption had to be disabled, the

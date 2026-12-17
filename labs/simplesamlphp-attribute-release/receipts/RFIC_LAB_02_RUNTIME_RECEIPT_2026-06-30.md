@@ -1,6 +1,6 @@
 # RFIC-LAB-02 Runtime Receipt — 2026-06-30
 
-STATE: CURRENT
+STATE: HISTORICAL (proves the v0.7.1 versions named here; superseded by labs/RUNTIME_RECEIPT_v0.8.0_2026-12-17.md)
 SCOPE: SimpleSAMLphp SAML attribute-release lab — proof record.
 
 ## Proof state

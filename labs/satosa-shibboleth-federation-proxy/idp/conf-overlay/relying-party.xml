@@ -5,8 +5,7 @@ Copyright 2026 Pradeep Thiyagarajan
 
 RFIC-LAB-06b relying-party.xml. Identical to the shipped default except
 SAML2.SSO is instantiated with p:encryptAssertions="false" instead of the
-bare ref. Empirically required (2026-07-01): SATOSA's SP metadata (generated
-by satosa-saml-metadata) declares no encryption KeyDescriptor at all, so
+bare ref. Empirically required (2026-07-01): SATOSA's SP metadata declares no encryption KeyDescriptor at all, so
 Shibboleth's PopulateEncryptionParameters action fails to resolve an
 encryption key and the whole SSO response comes back as a SAML Responder
 error status for every persona, not just the ones with attributes to

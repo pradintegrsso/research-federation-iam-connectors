@@ -58,8 +58,13 @@ from a clean container rebuild with synthetic personas only:
    Provider 5.x** upstream, showing the claim contract survives a second, heavier,
    JVM-based IdP with only a retargeted metadata URL and BASE change.
 
-All are **local-runtime validation only**. See [ROADMAP.md](ROADMAP.md) and each
-lab's own receipt for exact proof state, and
+The labs use `*.localtest.me` names, which public DNS answers with `127.0.0.1`. Some
+routers and company resolvers block such answers. If a lab's name does not resolve,
+add it to your hosts file with the address `127.0.0.1`.
+
+All are **local-runtime validation only**. The
+[v0.8.0 receipt](labs/RUNTIME_RECEIPT_v0.8.0_2026-12-17.md) lists the versions that
+ran. See also [ROADMAP.md](ROADMAP.md), and
 [docs/SATOSA_SHIBBOLETH_TROUBLESHOOTING.md](docs/SATOSA_SHIBBOLETH_TROUBLESHOOTING.md)
 for a symptom → cause → fix guide to the SATOSA/Shibboleth attribute-mediation and
 IdP-config findings (local-runtime findings only, not production deployment
@@ -127,6 +132,7 @@ written.
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
+python3 -m pip install --upgrade pip   # needs pip 21.3 or newer
 python3 -m pip install -e ".[dev]"
 bash validate.sh
 ```

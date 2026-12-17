@@ -17,9 +17,6 @@ ECHO = LAB / "echo" / "app.py"
 
 def test_lab05_compose_is_neutral_and_local_only() -> None:
     text = COMPOSE.read_text(encoding="utf-8")
-    lower = text.lower()
-    for term in ["ne" + "xus", "access" + "atlas", "zf" + "_entra", "guardian" + "prime", "equi" + "lens"]:
-        assert term not in lower
     assert "gateway" in text and "echo" in text
     # No product image is pulled as the upstream; both services build locally
     # from neutral Dockerfiles. Product names appear only in disclaimer prose.
@@ -69,3 +66,48 @@ def test_lab05_runtime_receipts_are_ignored_by_default() -> None:
     ignore = (LAB / ".gitignore").read_text(encoding="utf-8")
     assert "receipts/*.runtime.json" in ignore
     assert ".env" in ignore
+
+
+def _services() -> dict:
+    """Map "lab/service" to its block of compose lines, without a YAML dependency."""
+    found: dict = {}
+    for compose in sorted((ROOT / "labs").glob("*/docker-compose.yml")):
+        name = None
+        in_services = False
+        for line in compose.read_text(encoding="utf-8").splitlines():
+            if line and not line[0].isspace() and not line.startswith("#"):
+                in_services = line.startswith("services:")
+                name = None
+            elif in_services and line.startswith("  ") and line[2:3].strip() and line.rstrip().endswith(":") and not line.strip().startswith("#"):
+                name = compose.parent.name + "/" + line.strip()[:-1]
+                found[name] = []
+            elif name:
+                found[name].append(line)
+    return found
+
+
+def test_all_labs_publish_ports_on_loopback_only() -> None:
+    entries = []
+    for block in _services().values():
+        in_ports = False
+        for line in block:
+            if line.strip() == "ports:":
+                in_ports = True
+            elif in_ports and line.strip().startswith("- "):
+                entries.append(line.strip())
+            elif line.strip() and not line.strip().startswith("#"):
+                in_ports = False
+    assert len(entries) == 11
+    assert all(entry.startswith('- "127.0.0.1:') for entry in entries), entries
+
+
+def test_every_lab_service_has_a_health_check_that_can_run() -> None:
+    services = _services()
+    assert len(services) == 14
+    for name, block in services.items():
+        text = "\n".join(block)
+        assert "healthcheck:" in text, name
+        # /dev/tcp needs bash. CMD-SHELL runs /bin/sh, which is dash in Debian
+        # images; only the Keycloak image has bash there.
+        if "/dev/tcp/" in text:
+            assert "keycloak/keycloak:" in text, name

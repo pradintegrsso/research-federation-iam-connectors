@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 import subprocess
 
 
@@ -17,7 +18,6 @@ INTERNAL_ATTRS = SATOSA / "internal_attributes.yaml"
 SAML2_BACKEND = SATOSA / "plugins" / "backends" / "saml2_backend.yaml"
 OIDC_FRONTEND = SATOSA / "plugins" / "frontends" / "openid_connect_frontend.yaml"
 CLIENT_DB = SATOSA / "client_db.json"
-CUSTOM_ATTRMAP = SATOSA / "attributemaps" / "zz_rfic_lab06_vopersonid.py"
 COMPOSE = LAB / "docker-compose.yml"
 IDP_CONFIG = LAB / "idp-overlay" / "config.php"
 SP_REMOTE = LAB / "idp-overlay" / "metadata-lab06" / "saml20-sp-remote.php"
@@ -35,7 +35,7 @@ PERSONAS = [
 
 def test_lab06_satosa_image_is_digest_pinned() -> None:
     text = DOCKERFILE.read_text(encoding="utf-8")
-    assert "FROM satosa/satosa@sha256:" in text
+    assert re.search(r"^FROM satosa:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$", text, re.M)
 
 
 def test_lab06_direction_is_saml_backend_oidc_frontend() -> None:
@@ -55,16 +55,8 @@ def test_lab06_is_straight_through_no_microservices() -> None:
 
 
 def test_lab06_internal_attributes_pin_the_proof_surface() -> None:
-    # Empirically verified 2026-07-01 (real captured assertion fed straight
-    # into parse_authn_request_response inside the pinned image, then through
-    # to_internal): pysaml2's bundled saml_uri.py map translates
-    # eduPersonEntitlement / eduPersonScopedAffiliation / mail / displayName to
-    # friendly names. voPersonID (a REFEDS/AARC OID newer than the bundled
-    # maps) has no entry there -- it needs the custom converter map (see
-    # test_lab06_custom_attribute_map_extends_bundled_saml_uri) and is
-    # referenced here by ITS friendly name too, not a raw OID: a raw OID
-    # string, fed through SATOSA's own AttributeMapper, gets split on "."
-    # (nested-attribute-template syntax) and never matches.
+    # Keys are pysaml2 friendly names: its bundled saml_uri.py map renames all
+    # five attributes (voPersonID since pysaml2 7.2.0) before SATOSA reads them.
     text = INTERNAL_ATTRS.read_text(encoding="utf-8")
     assert 'saml: ["voPersonID"]' in text
     assert "openid: [voperson_id]" in text
@@ -74,25 +66,16 @@ def test_lab06_internal_attributes_pin_the_proof_surface() -> None:
     assert "user_id_from_attrs: [voperson_id]" in text
 
 
-def test_lab06_custom_attribute_map_extends_bundled_saml_uri() -> None:
-    # The custom converter module MUST re-export saml_uri.py's own entries
-    # (not just add voPersonID) -- attribute_converter.list_to_local() keeps
-    # only ONE AttributeConverter per NameFormat identifier (last-loaded
-    # wins), so a converter that doesn't include the bundled entries would
-    # silently un-map mail/displayName/eduPersonEntitlement/
-    # eduPersonScopedAffiliation again.
-    text = CUSTOM_ATTRMAP.read_text(encoding="utf-8")
-    assert "import saml2.attributemaps.saml_uri as _upstream" in text
-    assert 'dict(_upstream.MAP["fro"]' in text
-    assert 'VOPERSON_OID: "voPersonID"' in text
-    assert "urn:oid:1.3.6.1.4.1.25178.4.1.6" in text
+def test_lab06_relies_on_bundled_attribute_maps() -> None:
+    assert "attribute_map_dir:" not in SAML2_BACKEND.read_text(encoding="utf-8")
+    assert not (SATOSA / "attributemaps").exists()
 
 
 def test_lab06_guardrail_no_sub_mirror_subject() -> None:
     # Operator guardrail #1 (2026-07-01): 6a never tries to make `sub` mirror
     # voPersonID. The durable-subject proof rides on the voperson_id claim.
     text = OIDC_FRONTEND.read_text(encoding="utf-8")
-    assert "sub_mirror_subject:" not in text
+    assert "sub_mirror_public:" not in text
     assert "signing_key_path: frontend.key" in text
 
 
@@ -103,10 +86,6 @@ def test_lab06_saml_backend_reuses_single_local_idp_metadata() -> None:
     # No AuthnRequest signing / no assertion encryption: matches the
     # certificate-free static trust entry on the IdP side.
     assert "authn_requests_signed: false" in text
-    # Empirically required (2026-07-01): loads the custom voPersonID converter
-    # (merged with the bundled maps by entrypoint.sh) alongside the pinned
-    # image's bundled attribute-converter maps.
-    assert "attribute_map_dir: attributemaps" in text
 
 
 def test_lab06_client_db_registers_exactly_the_synthetic_sp() -> None:
@@ -139,15 +118,24 @@ def test_lab06_idp_overlay_adds_one_static_certificate_free_trust_entry() -> Non
     assert "certData" not in sp_remote
 
 
-def test_lab06_entrypoint_generates_material_and_execs_upstream() -> None:
+def test_lab06_entrypoint_generates_material_and_starts_gunicorn() -> None:
     text = ENTRYPOINT.read_text(encoding="utf-8")
-    for key_file in ("https.key", "backend.key", "frontend.key", "metadata.key"):
+    for key_file in ("https.key", "backend.key", "frontend.key"):
         assert key_file in text
-    assert "exec /start.sh" in text
+    assert "exec gunicorn -b 0.0.0.0:8000 --certfile https.crt --keyfile https.key" in text
     assert "RFIC_IDP_METADATA_URL" in text
-    # Merge order matters -- see the custom attrmap file's own header.
-    assert "cp -pr /opt/satosa/attributemaps" in text
-    assert "zz_rfic_lab06_vopersonid.py" in text
+
+
+def test_lab06_satosa_labs_use_the_official_image_layout() -> None:
+    for lab in (LAB, ROOT / "labs" / "satosa-shibboleth-federation-proxy"):
+        dockerfile = (lab / "satosa" / "Dockerfile").read_text(encoding="utf-8")
+        entrypoint = (lab / "satosa" / "entrypoint.sh").read_text(encoding="utf-8")
+        assert dockerfile.count("COPY --chown=satosa:satosa") == 3
+        assert "DATA_DIR=/etc/satosa" in entrypoint
+        assert "exec gunicorn -b 0.0.0.0:8000" in entrypoint
+        for text in (dockerfile, entrypoint):
+            assert "/opt/satosa" not in text
+            assert "/start.sh" not in text
 
 
 def test_lab06_gitignore_excludes_generated_material() -> None:

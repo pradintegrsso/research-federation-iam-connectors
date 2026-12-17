@@ -9,3 +9,6 @@ honestly (`plugin_loaded` / `oidc_wired` / `local_runtime_tested`) with the exac
 reproduce commands. `local_runtime_tested` requires a full headless
 authorization-code login plus verified AARC-G069 group synchronization, not a
 one-off maintainer run.
+
+The newest run of every lab is in
+[`labs/RUNTIME_RECEIPT_v0.8.0_2026-12-17.md`](../../RUNTIME_RECEIPT_v0.8.0_2026-12-17.md).

@@ -2,8 +2,9 @@
 
 Status: `TROUBLESHOOTING_GUIDE` — symptom → cause → fix reference derived from the
 RFIC-LAB-06 (SATOSA + SimpleSAMLphp) and RFIC-LAB-06b (SATOSA + Shibboleth IdP)
-local-runtime federation-proxy labs. Proof state of the underlying labs:
-`local_runtime_tested`, which is explicitly distinct from production validation.
+local-runtime federation-proxy labs. Both labs are `local_runtime_tested`
+with the v0.8.0 versions ([receipt](../labs/RUNTIME_RECEIPT_v0.8.0_2026-12-17.md)),
+which is explicitly distinct from production validation.
 
 This guide collects the attribute-mediation and IdP-config issues that surfaced
 while running a **SATOSA** SAML→OIDC proxy in front of two different synthetic
@@ -13,6 +14,12 @@ synthetic stack — real code paths, pinned-digest images, synthetic personas. I
 is a troubleshooting reference, not a deployment manual: see
 [section 15](#15-not-production-guidance) for the full non-claims boundary before
 applying any of it to a real deployment.
+
+**Version note (v0.8.0).** Until v0.7.1 these labs used the `satosa/satosa` image
+on Docker Hub, last pushed in July 2021. Three statements in this guide described
+that old build, not current SATOSA, and are corrected below: the `voPersonID`
+converter (section 4), `sub` mirroring (section 11) and the config volume
+(section 13). The labs now use the maintained Docker Official Image `satosa:8.6.0`.
 
 This repository is an **unofficial, offline helper layer** (see
 [`../DISCLAIMER.md`](../DISCLAIMER.md)). It does not run an Identity Provider, a
@@ -71,8 +78,8 @@ single most important conceptual correction in this guide.
 
 **Symptom.** You read the raw SAML assertion XML, see `Name="urn:oid:..."` (with
 no `FriendlyName=` anywhere), write your `internal_attributes.yaml` `saml:` keys
-using those raw OID URIs — and 4 of 5 attributes silently never reach the OIDC
-claim.
+using those raw OID URIs — and the attributes silently never reach the OIDC
+claims.
 
 **Cause.** SATOSA/pysaml2 **always** applies its bundled attribute-converter maps
 first. The bundled map whose `identifier` matches the assertion's NameFormat
@@ -112,9 +119,9 @@ user_id_from_attrs: [voperson_id]
 user_id_to_attr: voperson_id
 ```
 
-The four classic attributes need **zero** custom work — their friendly names come
-from the bundled converter. Only `voPersonID` needs a custom converter
-([section 4](#4-vopersonid-needs-a-custom-pysaml2-converter--and-it-is-a-two-fix-problem)).
+On pysaml2 7.2.0 or newer all five names come from the bundled converter. Older
+versions lack `voPersonID`
+([section 4](#4-vopersonid-on-an-old-pysaml2-needs-a-custom-converter)).
 
 ---
 
@@ -125,16 +132,14 @@ name the `internal_attributes.yaml` `saml:` key must match:
 
 | SAML attribute as released | Arrives in SATOSA `ava` as | Converter | internal name | OIDC claim |
 |---|---|---|---|---|
-| `urn:oid:1.3.6.1.4.1.25178.4.1.6` (voPersonID) | `voPersonID` | **CUSTOM** (`zz_rfic_lab06_vopersonid.py`) | `voperson_id` | `voperson_id` |
+| `urn:oid:1.3.6.1.4.1.25178.4.1.6` (voPersonID) | `voPersonID` | BUNDLED since pysaml2 7.2.0 (`saml_uri.py`) | `voperson_id` | `voperson_id` |
 | `urn:oid:1.3.6.1.4.1.5923.1.1.1.7` (eduPersonEntitlement) | `eduPersonEntitlement` | BUNDLED (pysaml2 `saml_uri.py`) | `entitlement` | `eduperson_entitlement` |
 | `urn:oid:1.3.6.1.4.1.5923.1.1.1.9` (eduPersonScopedAffiliation) | `eduPersonScopedAffiliation` | BUNDLED (pysaml2 `saml_uri.py`) | `affiliation` | `eduperson_scoped_affiliation` |
 | `urn:oid:0.9.2342.19200300.100.1.3` (mail) | `mail` | BUNDLED (pysaml2 `saml_uri.py`) | `mail` | `email` |
 | `urn:oid:2.16.840.1.113730.3.1.241` (displayName) | `displayName` | BUNDLED (pysaml2 `saml_uri.py`) | `displayname` | `name` |
 
-The one asymmetry: `voPersonID` is the only row on a **custom** converter; the
-other four use the pysaml2 **bundled** converter. That asymmetry is
-[section 4](#4-vopersonid-needs-a-custom-pysaml2-converter--and-it-is-a-two-fix-problem),
-and it recurs on the IdP side too ([section 12](#12-attribute-registry-asymmetry-confirmed-at-both-ends-the-cross-lab-lesson)).
+`voPersonID` is the newest entry: pysaml2 older than 7.2.0 does not have it
+([section 4](#4-vopersonid-on-an-old-pysaml2-needs-a-custom-converter)).
 
 This table is identical whether the upstream is SimpleSAMLphp (LAB-06) or
 Shibboleth (LAB-06b): SATOSA does not care which IdP software released the
@@ -144,45 +149,39 @@ own `internal_attributes.yaml`, trace the friendly name pysaml2 actually assigns
 
 ---
 
-## 4. voPersonID needs a CUSTOM pysaml2 converter — and it is a two-fix problem
+## 4. voPersonID on an old pysaml2 needs a custom converter
 
 **Symptom.** `voPersonID` (`urn:oid:1.3.6.1.4.1.25178.4.1.6`) never reaches the
-OIDC claim even though the other four attributes work. It is a REFEDS/AARC-schema
-attribute published years after pysaml2's classic bundled maps, so it has **no
-entry in any bundled converter** and is silently dropped from `ava`.
+OIDC claim even though the other four attributes work.
 
-**First attempt (insufficient).** Setting `sp_config.allow_unknown_attributes: true`
-in the SAML2 backend plugin YAML lets an unmapped attribute survive into `ava`
-under its raw OID name instead of being dropped — but it does **not** make
-`voPersonID` reach the claim.
+**Check your version first.** pysaml2 ships the voPerson v2 attributes in its
+bundled `saml_uri.py` map since **7.2.0** (2022). On that version or newer you need
+no converter: use `saml: ["voPersonID"]` and leave `attribute_map_dir` unset.
 
-**Why the first fix is not enough (the second failure layer).** SATOSA's own
-`AttributeMapper` splits the `internal_attributes.yaml` `saml:` name on `.` (for
-nested-attribute-template support). A raw OID URI is nothing but dots, so the
-lookup fails a *second* time, in a completely different layer, even after the
-attribute survives into `ava`.
+```bash
+python3 -c "import importlib.metadata as m; print(m.version('pysaml2'))"
+```
 
-**Correct fix.** Author a custom pysaml2 attribute-converter map (e.g.
-`satosa/attributemaps/zz_rfic_lab06_vopersonid.py`, loaded via `proxy_conf.yaml`
-`attribute_map_dir: attributemaps`) that gives `voPersonID` a **dot-free friendly
-name** (`voPersonID`) exactly like the other four already have. This closes both
-layers at once: the attribute survives into `ava` under a friendly name, and the
-dot-free name survives the internal dot-split lookup.
+**Cause on older versions.** The attribute has no entry in any bundled converter
+and is dropped from `ava`.
 
-**Critical sub-rule — do not silently break the four working attributes.** Only
-**one** converter survives per NameFormat identifier (last-loaded-wins in the
-sorted converter load order). Your custom map for that NameFormat must therefore
-**re-export every entry from the bundled `saml_uri.py`**; a custom map that does
-*not* re-export the bundled entries silently breaks `mail` / `displayName` /
-`eduPersonEntitlement` / `eduPersonScopedAffiliation`. The `zz_` filename prefix is
-deliberate: it sorts last so the re-exporting map is the one that wins.
+**Fix.** Upgrade pysaml2. The old `satosa/satosa` image on Docker Hub has had no
+push since July 2021; use the official `satosa` image instead.
 
-**Cleanup.** Once the custom converter is in place, `allow_unknown_attributes`
-becomes unnecessary and was removed. Don't leave both in as if both were required.
+**If you cannot upgrade**, add a custom pysaml2 converter map that gives
+`voPersonID` a friendly name, loaded through `attribute_map_dir`. Two traps:
 
-**Verification.** Confirmed empirically by feeding a real captured assertion into
-`SAMLBackend.sp.parse_authn_request_response()` inside the pinned image and printing
-`ava` plus the mapped internal attributes — reading source alone was misleading.
+- Only **one** converter survives per NameFormat (the last one loaded). A custom
+  map for that NameFormat must re-export every entry of the bundled `saml_uri.py`,
+  or it silently breaks `mail`, `displayName` and the eduPerson attributes. The
+  same trap applies today if an old `attribute_map_dir` is carried into an upgrade.
+- `sp_config.allow_unknown_attributes: true` is not enough before SATOSA 8.6.0.
+  The attribute then survives under its raw OID, but SATOSA up to 8.5.1 splits
+  every configured name on `.`, so a raw OID never matches. SATOSA 8.6.0 tries the
+  whole name first, so `saml: ["urn:oid:1.3.6.1.4.1.25178.4.1.6"]` then works.
+
+The converter these labs used until v0.7.1 is in that release's tag, under
+`labs/satosa-federation-proxy/satosa/attributemaps/`.
 
 ---
 
@@ -351,7 +350,9 @@ no `error=` query parameter, nothing.
 uncaught `KeyError`, caught only by the generic WSGI handler and turned into a 500.
 This is an upstream SATOSA integration gap, not a lab misconfiguration.
 
-**Fix.** No SATOSA-side code change (upstream behavior, out of repo control). The
+**Fix.** The unguarded lookup is still there in SATOSA 8.6.0. If you set `ERROR_URL`
+in `proxy_conf.yaml`, SATOSA redirects the browser there instead of returning the
+500; the OIDC client still gets no response. Without it, the
 correct handling is on the consuming side: expect and catch the HTTP 5xx on the ACS
 POST for such a persona and classify it as a valid **fail-closed** signal rather
 than a crash. The security property still holds: no durable subject, no tokens,
@@ -360,8 +361,9 @@ ever, for that persona. A 500 here is a known SATOSA behavior, not your own bug.
 ### Companion rule — the durable subject is `voperson_id`, never `sub`
 
 SATOSA's OIDC frontend emits a pairwise-hashed `sub` per relying party
-(`HashBasedSubjectIdentifierFactory`) by design; this SATOSA version has **no**
-`sub_mirror_subject` option at all. The durable identifier is carried on the
+(`HashBasedSubjectIdentifierFactory`) by default. SATOSA 8.2.0 added
+`sub_mirror_public`, which copies the user id into `sub` for the `public` subject
+type only; these labs use `pairwise`. The durable identifier is carried on the
 separate `voperson_id` OIDC claim, released via the
 `voperson_id.openid: [voperson_id]` mapping.
 
@@ -380,46 +382,50 @@ fallback-to-`sub`.
 
 ---
 
-## 12. Attribute-registry asymmetry confirmed at BOTH ends (the cross-lab lesson)
+## 12. Attribute registries differ at each end (the cross-lab lesson)
 
-**Symptom.** `voPersonID` reaches neither the assertion (IdP side) nor the OIDC
-claim (proxy side) with zero config, while `eduPersonEntitlement` /
+**Symptom.** With zero config, `voPersonID` is missing from the assertion (IdP
+side) or, on an old pysaml2, from the OIDC claim (proxy side), while `eduPersonEntitlement` /
 `eduPersonScopedAffiliation` / `mail` / `displayName` "just work" on both.
 
 **Cause — IdP side.** Shibboleth's built-in transcoding registry
 (`conf/attributes/eduPerson.xml` + `inetOrgPerson.xml`, confirmed by extracting the
-real files from `idp-conf-impl-5.2.3.jar`) covers the four classic attributes with
-zero encoder config — but has **no entry anywhere** for `voPersonID` (grepping every
+real files from `idp-conf-impl-5.2.3.jar` and checked again in 5.3.0) covers the
+four classic attributes with zero encoder config — but has **no entry anywhere** for `voPersonID` (grepping every
 shipped registry file for `voPerson` / `25178.4.1.6` matched only unrelated SCHAC
 attributes sharing the same enterprise number).
 
-**Cause — proxy side.** pysaml2's bundled converter maps
-([sections 2](#2-why-internal_attributesyaml-is-the-load-bearing-mediation-surface)
-and [4](#4-vopersonid-needs-a-custom-pysaml2-converter--and-it-is-a-two-fix-problem))
-likewise cover the four classics and lack `voPersonID`.
+**Cause — proxy side.** pysaml2 older than 7.2.0 likewise lacks `voPersonID`
+([section 4](#4-vopersonid-on-an-old-pysaml2-needs-a-custom-converter)).
 
 **Fix — IdP side.** Add a custom transcoding rule (a
 `conf/attributes/custom/*.properties` overlay with `id=voPersonID`,
 `transcoder=SAML2StringTranscoder`, `saml2.name=urn:oid:1.3.6.1.4.1.25178.4.1.6`).
 
-**Fix — proxy side.** The custom pysaml2 converter from
-[section 4](#4-vopersonid-needs-a-custom-pysaml2-converter--and-it-is-a-two-fix-problem).
+**Fix — proxy side.** Upgrade pysaml2 to 7.2.0 or newer.
 
 **The one takeaway to remember:** if a non-classic REFEDS/AARC attribute (like
 `voPersonID`) isn't reaching your OIDC claim, check **both ends** — the IdP
 transcoding registry and the proxy converter. They are two unrelated codebases with
-no shared attribute-name authority, and each needs its own explicit custom rule.
+no shared attribute-name authority, and they add new attributes at different times.
+
+**A related trap: scoped values.** Shibboleth's shipped encoder for
+`eduPersonScopedAffiliation` only accepts scoped values. A resolver script that
+builds it as a plain `StringAttributeValue("member@example.org")` loses the attribute
+without failing the login. Use `new ScopedStringAttributeValue("member", "example.org")`.
+LAB-06b had this defect until v0.8.0, and its test missed it because it compared only
+groups. Test for every attribute you expect, not only for a successful login.
 
 ---
 
 ## 13. Operational gotchas (so a correct fix actually takes effect)
 
-- **Stale-volume trap (SATOSA base image).** The base image declares
+- **Stale-volume trap (old `satosa/satosa` image only).** That image declares
   `VOLUME /opt/satosa/etc`. Config baked in via `COPY` is adopted into an anonymous
   volume the *first* time a container is created; a later `--force-recreate`
-  **without** `-v` silently reuses the stale volume, so a correct config fix appears
-  to have no effect. Always tear down with `docker compose down -v` before
-  rebuilding when SATOSA config changed; never rely on `--force-recreate` alone.
+  **without** `-v` silently reuses it, so a correct fix appears to have no effect.
+  Tear down with `docker compose down -v`. The official image declares no volume and
+  reads its config from `/etc/satosa`.
 - **YAML folded-scalar `IndentationError` (SATOSA healthcheck).** A `>-` folded
   block scalar wrapping a `python3 -c "..."` healthcheck injects a leading space and
   produces a Python `IndentationError` on every healthcheck attempt. Write a

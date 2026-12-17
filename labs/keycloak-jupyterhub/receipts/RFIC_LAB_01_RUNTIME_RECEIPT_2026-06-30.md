@@ -1,6 +1,6 @@
 # RFIC-LAB-01 Runtime Receipt — Keycloak + JupyterHub
 
-STATE: COMPLETE
+STATE: HISTORICAL (proves the v0.7.1 versions named here; superseded by labs/RUNTIME_RECEIPT_v0.8.0_2026-12-17.md)
 DATE: 2026-06-30
 PROOF_STATE: `local_runtime_tested`
 
@@ -64,7 +64,6 @@ Checked surfaces:
 The lab was seeded by:
 
 - `docs/RFIC_LAB_01_KEYCLOAK_JUPYTERHUB_SOURCE_CANON.md`
-- `handoffs/RFIC_LAB_01_KEYCLOAK_JUPYTERHUB_CHAIN_SEED_2026-06-30.md`
 
 The source canon points to official Keycloak, JupyterHub, OAuthenticator, and
 Jupyter Docker Stacks documentation.

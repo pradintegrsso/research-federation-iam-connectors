@@ -16,7 +16,7 @@
 // `url` metadata source is instantiated eagerly on every single request that
 // touches metadata resolution (confirmed by reading
 // MetaDataStorageHandler::__construct + MetaDataStorageSource::parseSources
-// in the pinned SimpleSAMLphp 2.5.2 source), and
+// in the SimpleSAMLphp 2.5.2 source), and
 // MetaDataStorageHandlerXML::__construct hands a possibly-null string to
 // SAMLParser::parseDescriptorsString(string $string) -- a strictly-typed
 // parameter under `declare(strict_types=1)` -- so an unreachable SATOSA would

@@ -14,7 +14,7 @@ self-test and the plugin's shape/security invariants.
 | Component | Where | Hostname |
 |---|---|---|
 | Redmine 6 + the neutral OIDC plugin | `redmine/` Docker build | `redmine.localtest.me:3000` → 127.0.0.1 |
-| Keycloak IdP (`v26.3`, synthetic realm) | compose service | `keycloak.localtest.me:8080` → 127.0.0.1 |
+| Keycloak IdP (`v26.8.3`, synthetic realm) | compose service | `keycloak.localtest.me:8080` → 127.0.0.1 |
 | PostgreSQL 16 | compose service | internal only |
 
 Keycloak is reachable at the **same URL** from the host browser and from inside
@@ -48,7 +48,7 @@ Runtime (Docker), from the lab directory:
 
 ```bash
 cd labs/redmine-oidc
-docker compose up -d --build
+docker compose up -d --build --wait
 # configure + assert plugin load, then drive the OIDC login:
 python3 smoke.py --json
 docker compose down -v

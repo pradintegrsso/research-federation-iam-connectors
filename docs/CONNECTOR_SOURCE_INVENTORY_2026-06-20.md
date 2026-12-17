@@ -10,7 +10,7 @@ upstream implementation already exists.
 Before materializing a connector lane beyond a placeholder, check:
 
 1. local source corpus: a prior offline implementation-research corpus
-2. local internal repo names and connector folders
+2. local repo names and connector folders
 3. Helmholtz Codebase / GitLab references
 4. GitHub/public source references
 5. current official product documentation where the connector depends on a
@@ -89,5 +89,5 @@ Detailed scan:
 - This inventory does not prove that no private implementation exists.
 - This inventory does not authorize public publication.
 - This inventory does not promote any helper to production-ready connector.
-- Search was scoped to local internal/HIFIS corpus plus public web/GitHub/Codebase
+- Search was scoped to a local corpus plus public web/GitHub/Codebase
   signals available during this session.

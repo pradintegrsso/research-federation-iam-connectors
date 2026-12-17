@@ -26,7 +26,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence
 # the SAML 2 interoperable URI NameFormat with ``core:AttributeMap``; a lab IdP
 # may release either the OID form or the friendly name, so the bridge accepts
 # both. These OIDs are the public eduPerson / voPerson / inetOrgPerson registry
-# values -- no sovereign or institutional identifier is embedded here.
+# values -- no institutional identifier is embedded here.
 SAML_OID_TO_LOGICAL: Dict[str, str] = {
     "urn:oid:1.3.6.1.4.1.25178.4.1.6": "voperson_id",                  # voPersonID
     "urn:oid:1.3.6.1.4.1.5923.1.1.1.6": "eduperson_principal_name",    # eduPersonPrincipalName

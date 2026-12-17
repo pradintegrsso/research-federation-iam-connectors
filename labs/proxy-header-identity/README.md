@@ -51,7 +51,7 @@ Runtime (Docker), from the lab directory:
 
 ```bash
 cd labs/proxy-header-identity
-docker compose up -d --build
+docker compose up -d --build --wait
 python3 smoke.py --json      # expect ok=true, proof_state=local_runtime_tested
 docker compose down -v
 ```

@@ -63,9 +63,7 @@ Observed during local source scan:
 These are sufficient to justify a source-mapping pass. They are not sufficient
 to claim a working SENAITE connector.
 
-## Next Chain
-
-`LIMS-SENAITE-SOURCE-SCAN-v1`
+## Next Step
 
 Scope:
 

@@ -5,7 +5,7 @@
 # except this BASE hostname/port (distinct from 6a's own lab so both can run
 # without colliding). Local-only, synthetic lab. BASE is hardcoded to the
 # host-facing hostname:port (matches LAB-02's own config.php convention of a
-# hardcoded baseurlpath). Overriding RFIC_SATOSA_PORT in docker-compose.yml
+# hardcoded baseurlpath). Overriding RFIC_SATOSA_SHIB_PORT in docker-compose.yml
 # without rebuilding this image will desync BASE from the actual mapped port.
 BASE: "https://satosa-shib.localtest.me:8446"
 

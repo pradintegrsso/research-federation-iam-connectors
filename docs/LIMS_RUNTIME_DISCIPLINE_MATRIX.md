@@ -222,7 +222,7 @@ iSkyLIMS tree.
 > iSkyLIMS's own gate functions pulls its wet-lab/dry-lab/clinic apps' model
 > classes into memory. This is a general-Django-architecture inference; it was
 > **not** independently confirmed against iSkyLIMS's actual `settings.py` in this
-> scoping chain (the chain is read-only over the four existing source-spec
+> review (it only read the four existing source-spec
 > matrices and is not authorized to re-scan the upstream tree). If this ever
 > gates a build decision, confirm it against the upstream `settings.py` first.
 
@@ -265,7 +265,7 @@ routed to the operator.
 | OpenELIS | Java/Spring Security (DB) | Partial | **High** | **NEEDS_OPERATOR_DECISION** |
 | iSkyLIMS | Django (auth Group) | Partial | Medium | **NEEDS_OPERATOR_DECISION** |
 
-**Overall: keep all four LIMS lanes source-mapped; build nothing in this chain.**
+**Overall: keep all four LIMS lanes source-mapped; build nothing yet.**
 The four helper modules are already built, tested, matrix-documented, and
 mechanically firewalled at the correct depth for offline planning helpers — no
 mechanical work is needed on any of them.
@@ -283,7 +283,7 @@ ladder.
 **Verdict: `RFIC_LIMS_RUNTIME_DISCIPLINE_SCOPED`.** The scoping is complete and
 decisive; the residual build/no-build escalation on the three
 NEEDS_OPERATOR_DECISION lanes is routed to the operator by this matrix, not
-resolved in this read-only chain.
+resolved here.
 
 ---
 
@@ -308,7 +308,7 @@ OpenELIS, or iSkyLIMS integrations.
   `assert_no_*_data_fields` deny-list mechanically reject any data-plane field.
 - **No data plane.** No lab, clinical, patient, specimen, sample, result, report,
   sequencing, project-resolution, client, or shipment data is read, generated, or
-  accepted as input — not even synthetically, in this chain.
+  accepted as input — not even synthetically.
 - **No production-validation claim.** Each lane is a source-mapped matrix against a
   specific pinned public commit, not a runtime-tested or production-ready
   connector, and not a recommendation to deploy any customization.
@@ -334,6 +334,6 @@ OpenELIS, or iSkyLIMS integrations.
   X.509, or live authentication flow was exercised.
 - No sample, specimen, biospecimen, patient, result, report, sequencing-run,
   project-resolution, client, or shipment data is in scope.
-- No lab was built or scaffolded in this chain; `RFIC_LIMS_RUNTIME_BUILD_APPROVED=false`.
+- No lab was built or scaffolded for this matrix; `RFIC_LIMS_RUNTIME_BUILD_APPROVED=false`.
 - No claim is made that any lane is a production LIMS connector, nor that a LIMS
   runtime lab would extend the RFIC federation identity-claim proof.

@@ -23,7 +23,7 @@ services:
       # only land here if this IdP is actually reachable on the default HTTPS
       # port. Port 8080 (plain HTTP) is internal-only -- SATOSA's own
       # metadata fetch uses it over the compose network, never host-mapped.
-      - "${RFIC_SHIB_IDP_HTTPS_PORT:-443}:8443"
+      - "127.0.0.1:${RFIC_SHIB_IDP_HTTPS_PORT:-443}:8443"
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/idp/shibboleth >/dev/null || exit 1"]
       interval: 10s
@@ -41,7 +41,7 @@ services:
     environment:
       RFIC_IDP_METADATA_URL: "http://idp-shib:8080/idp/shibboleth"
     ports:
-      - "${RFIC_SATOSA_SHIB_PORT:-8446}:8000"
+      - "127.0.0.1:${RFIC_SATOSA_SHIB_PORT:-8446}:8000"
     healthcheck:
       test: ["CMD-SHELL", "python3 -c \"import ssl,urllib.request; ctx=ssl.create_default_context(); ctx.check_hostname=False; ctx.verify_mode=ssl.CERT_NONE; urllib.request.urlopen('https://127.0.0.1:8000/.well-known/openid-configuration', context=ctx, timeout=5)\" || exit 1"]
       interval: 10s
