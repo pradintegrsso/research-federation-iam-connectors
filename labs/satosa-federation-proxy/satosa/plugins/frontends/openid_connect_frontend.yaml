@@ -5,14 +5,12 @@
 # the synthetic downstream OIDC SP driven by smoke.py. Client registered by
 # client_id in client_db.json (SAT-05).
 #
-# Operator guardrail #1 (2026-07-01, non-negotiable): do NOT try to make `sub`
-# mirror voPersonID. This SATOSA version's OIDC frontend
-# (satosa.frontends.openid_connect.OpenIDConnectFrontend, confirmed by reading
-# the pinned image's source) has no `sub_mirror_subject` option at all --
-# every subject is always a HashBasedSubjectIdentifierFactory pairwise hash.
-# `sub_hash_salt` is fixed here only so the hash is stable across container
-# restarts within one lab run, not to make `sub` predictable or meaningful.
-# The durable-subject proof rides entirely on the `voperson_id` claim.
+# Guardrail: do NOT make `sub` carry voPersonID. Every subject here is a
+# pairwise hash. SATOSA 8.2.0 added `sub_mirror_public`, which copies the
+# user id into `sub` for the `public` subject type only; this lab leaves it off.
+# `sub_hash_salt` is fixed only so the hash is stable across container restarts,
+# not to make `sub` meaningful. The durable-subject proof rides entirely on the
+# `voperson_id` claim.
 module: satosa.frontends.openid_connect.OpenIDConnectFrontend
 name: OIDC
 config:

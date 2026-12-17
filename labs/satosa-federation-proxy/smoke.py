@@ -73,12 +73,12 @@ REQUESTED_USERINFO_CLAIMS = [
 # username -> expected runtime outcome (mirrors RFIC-LAB-02's six personas,
 # reused unchanged -- canon "Required synthetic personas").
 PERSONA_EXPECTATIONS: Dict[str, Dict[str, Any]] = {
-    "alice-researcher": {"groups": ["project/team"], "fail_closed": False},
-    "bob-admin": {"groups": ["project_admin"], "fail_closed": False},
-    "carol-no-entitlement": {"groups": [], "fail_closed": False},
-    "dave-missing-id": {"groups": [], "fail_closed": True},
-    "erin-resource": {"groups": [], "fail_closed": False},
-    "frank-unknown": {"groups": [], "fail_closed": False},
+    "alice-researcher": {"groups": ["project/team"], "fail_closed": False, "claims": sorted(REQUESTED_USERINFO_CLAIMS)},
+    "bob-admin": {"groups": ["project_admin"], "fail_closed": False, "claims": ["eduperson_entitlement", "name", "voperson_id"]},
+    "carol-no-entitlement": {"groups": [], "fail_closed": False, "claims": ["eduperson_scoped_affiliation", "email", "name", "voperson_id"]},
+    "dave-missing-id": {"groups": [], "fail_closed": True, "claims": []},
+    "erin-resource": {"groups": [], "fail_closed": False, "claims": ["eduperson_entitlement", "voperson_id"]},
+    "frank-unknown": {"groups": [], "fail_closed": False, "claims": ["eduperson_entitlement", "voperson_id"]},
 }
 
 
@@ -357,6 +357,8 @@ def _finish(
     fail_closed: bool,
 ) -> Dict[str, Any]:
     expected = PERSONA_EXPECTATIONS[username]
+    # A claim that silently goes missing must fail the persona, not only a wrong group.
+    released = sorted(c for c in detail.get("userinfo_claim_keys", []) if c in REQUESTED_USERINFO_CLAIMS)
     detail.update(
         {
             "subject_present": subject_present,
@@ -364,7 +366,10 @@ def _finish(
             "groups": groups,
             "expected_groups": expected["groups"],
             "expected_fail_closed": expected["fail_closed"],
-            "match": groups == expected["groups"] and fail_closed == expected["fail_closed"],
+            "expected_claims": expected["claims"],
+            "match": groups == expected["groups"]
+            and fail_closed == expected["fail_closed"]
+            and released == expected["claims"],
             "raw_values_redacted": True,
         }
     )
@@ -408,7 +413,7 @@ def run_runtime(args: argparse.Namespace) -> Dict[str, Any]:
             "local_runtime_tested": local_runtime_tested,
         },
         "mediation_table": {
-            "voperson_id": "SAML urn:oid:1.3.6.1.4.1.25178.4.1.6 (unmapped by any bundled pysaml2 map -> custom converter zz_rfic_lab06_vopersonid.py gives it friendly name voPersonID) -> SATOSA internal voperson_id -> OIDC claim voperson_id",
+            "voperson_id": "SAML urn:oid:1.3.6.1.4.1.25178.4.1.6 (pysaml2 bundled saml_uri.py map since 7.2.0, translated to friendly name voPersonID) -> SATOSA internal voperson_id -> OIDC claim voperson_id",
             "eduperson_entitlement": "SAML urn:oid:1.3.6.1.4.1.5923.1.1.1.7 (pysaml2 bundled saml_uri.py map, translated to friendly name eduPersonEntitlement) -> SATOSA internal entitlement -> OIDC claim eduperson_entitlement",
             "eduperson_scoped_affiliation": "SAML urn:oid:1.3.6.1.4.1.5923.1.1.1.9 (pysaml2 bundled saml_uri.py map, translated to friendly name eduPersonScopedAffiliation) -> SATOSA internal affiliation -> OIDC claim eduperson_scoped_affiliation",
         },
@@ -438,19 +443,18 @@ def _self_test() -> Dict[str, Any]:
     idp_config = (LAB_ROOT / "idp-overlay" / "config.php").read_text(encoding="utf-8")
     sp_remote = (LAB_ROOT / "idp-overlay" / "metadata-lab06" / "saml20-sp-remote.php").read_text(encoding="utf-8")
     entrypoint = (satosa_dir / "entrypoint.sh").read_text(encoding="utf-8")
-    custom_attrmap = (satosa_dir / "attributemaps" / "zz_rfic_lab06_vopersonid.py").read_text(encoding="utf-8")
 
     client = client_db.get(CLIENT_ID, {})
 
     return {
-        "satosa_image_digest_pinned": "satosa/satosa@sha256:" in dockerfile,
+        "satosa_image_digest_pinned": re.search(r"^FROM satosa:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$", dockerfile, re.M) is not None,
         "base_is_https": 'BASE: "https://satosa.localtest.me:8443"' in proxy_conf,
         "one_saml_backend_one_oidc_frontend": (
             "plugins/backends/saml2_backend.yaml" in proxy_conf
             and "plugins/frontends/openid_connect_frontend.yaml" in proxy_conf
         ),
         "no_microservices_straight_through": "MICRO_SERVICES: []" in proxy_conf,
-        "voperson_id_mapped_by_custom_friendly_name": (
+        "voperson_id_mapped_by_friendly_name": (
             'saml: ["voPersonID"]' in internal_attrs and "openid: [voperson_id]" in internal_attrs
         ),
         "entitlement_mapped_by_pysaml2_bundled_friendly_name": (
@@ -459,16 +463,8 @@ def _self_test() -> Dict[str, Any]:
         "user_id_from_attrs_is_voperson_id_only": "user_id_from_attrs: [voperson_id]" in internal_attrs,
         "saml_backend_reuses_lab02_idp_metadata": 'metadata:\n      local: ["idp.xml"]' in saml2_backend,
         "saml_backend_does_not_sign_authn_requests": "authn_requests_signed: false" in saml2_backend,
-        "saml_backend_uses_custom_attribute_map_dir": "attribute_map_dir: attributemaps" in saml2_backend,
-        "custom_attrmap_extends_not_replaces_bundled_saml_uri": (
-            "import saml2.attributemaps.saml_uri as _upstream" in custom_attrmap
-            and 'VOPERSON_OID: "voPersonID"' in custom_attrmap
-        ),
-        "entrypoint_merges_custom_attrmap_after_bundled_copy": (
-            "cp -pr /opt/satosa/attributemaps" in entrypoint
-            and "zz_rfic_lab06_vopersonid.py" in entrypoint
-        ),
-        "oidc_frontend_no_sub_mirror_subject_key": "sub_mirror_subject:" not in oidc_frontend,
+        "saml_backend_uses_bundled_attribute_maps": "attribute_map_dir:" not in saml2_backend,
+        "oidc_frontend_does_not_mirror_sub": "sub_mirror_public:" not in oidc_frontend,
         "oidc_frontend_signing_key_present": "signing_key_path: frontend.key" in oidc_frontend,
         "client_registered_with_secret_and_redirect": (
             client.get("client_id") == CLIENT_ID
@@ -486,7 +482,7 @@ def _self_test() -> Dict[str, Any]:
         "entrypoint_generates_https_and_backend_and_frontend_keys": (
             "https.key" in entrypoint and "backend.key" in entrypoint and "frontend.key" in entrypoint
         ),
-        "entrypoint_execs_upstream_start_sh": "exec /start.sh" in entrypoint,
+        "entrypoint_starts_gunicorn_with_tls": "exec gunicorn" in entrypoint and "--certfile https.crt" in entrypoint,
     }
 
 

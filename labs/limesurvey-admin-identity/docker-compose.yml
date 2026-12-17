@@ -36,9 +36,9 @@ services:
       ADMIN_NAME: Lab Admin
       ADMIN_EMAIL: admin@example.org
     ports:
-      - "${RFIC_LIMESURVEY_PORT:-8088}:8080"
+      - "127.0.0.1:${RFIC_LIMESURVEY_PORT:-8088}:8080"
     healthcheck:
-      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /index.php/admin HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -qiE 'HTTP/1.1 (200|302)' <&3"]
+      test: ["CMD", "curl", "-fsSL", "-o", "/dev/null", "http://127.0.0.1:8080/index.php/admin"]
       interval: 10s
       timeout: 5s
       retries: 60

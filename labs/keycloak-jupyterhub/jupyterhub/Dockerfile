@@ -1,4 +1,4 @@
-FROM jupyterhub/jupyterhub:5.3.0
+FROM jupyterhub/jupyterhub:5.5.5
 
 WORKDIR /srv/rfic
 

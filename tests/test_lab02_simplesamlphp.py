@@ -29,19 +29,6 @@ PERSONAS = [
 
 def test_lab02_authsources_are_synthetic_and_public_safe() -> None:
     text = AUTHSOURCES.read_text(encoding="utf-8").lower()
-    # Sovereign infra terms must never appear in a published lab asset. The
-    # author name in the SPDX header is intentional authorship, not a leak, and
-    # is deliberately not in this list (mirrors tools/check_no_sovereign.sh).
-    forbidden = [
-        "ne" + "xus",
-        "access" + "atlas",
-        "zf" + "_entra",
-        "guardian" + "prime",
-        "equi" + "lens",
-        "hifis_oidc_connectors" + "_pk",
-    ]
-    for term in forbidden:
-        assert term not in text
     assert "example.org" in text
     assert "change-me-local-only" in text
 
@@ -99,7 +86,8 @@ def test_lab02_compose_is_local_only_no_external_federation() -> None:
 
 def test_lab02_dockerfile_pins_simplesamlphp_version() -> None:
     text = DOCKERFILE.read_text(encoding="utf-8")
-    assert "SSP_VERSION=2.5.2" in text
+    assert "SSP_VERSION=2.5.6" in text
+    assert "sha256sum -c -" in text
     assert "simplesamlphp/simplesamlphp/releases/download" in text
 
 

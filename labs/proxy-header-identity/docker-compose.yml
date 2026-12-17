@@ -11,14 +11,25 @@ services:
     build:
       context: ../..
       dockerfile: labs/proxy-header-identity/echo/Dockerfile
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('127.0.0.1', 8080), 3).close()"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
 
   gateway:
     build:
       context: ../..
       dockerfile: labs/proxy-header-identity/gateway/Dockerfile
     depends_on:
-      - echo
+      echo:
+        condition: service_healthy
     environment:
       RFIC_ECHO_URL: "http://echo:8080/"
     ports:
-      - "${RFIC_GATEWAY_PORT:-8089}:8080"
+      - "127.0.0.1:${RFIC_GATEWAY_PORT:-8089}:8080"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('127.0.0.1', 8080), 3).close()"]
+      interval: 3s
+      timeout: 5s
+      retries: 20

@@ -13,7 +13,7 @@ services:
       context: ../simplesamlphp-attribute-release/idp
       dockerfile: Dockerfile
     ports:
-      - "${RFIC_SSP_IDP_PORT:-8081}:8080"
+      - "127.0.0.1:${RFIC_SSP_IDP_PORT:-8081}:8080"
     volumes:
       - ../simplesamlphp-attribute-release/idp/config/authsources.php:/var/simplesamlphp/config/authsources.php:ro
       - ./idp-overlay/config.php:/var/simplesamlphp/config/config.php:ro
@@ -36,7 +36,7 @@ services:
     environment:
       RFIC_IDP_METADATA_URL: "http://idp:8080/module.php/saml/idp/metadata"
     ports:
-      - "${RFIC_SATOSA_PORT:-8443}:8000"
+      - "127.0.0.1:${RFIC_SATOSA_PORT:-8443}:8000"
     healthcheck:
       test: ["CMD-SHELL", "python3 -c \"import ssl,urllib.request; ctx=ssl.create_default_context(); ctx.check_hostname=False; ctx.verify_mode=ssl.CERT_NONE; urllib.request.urlopen('https://127.0.0.1:8000/.well-known/openid-configuration', context=ctx, timeout=5)\" || exit 1"]
       interval: 10s

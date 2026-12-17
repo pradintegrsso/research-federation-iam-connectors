@@ -43,11 +43,8 @@ eduPersonScopedAffiliation example. voPersonID is NOT in any shipped registry
 file (confirmed by grepping every shipped conf/attributes/*.xml for
 "voPerson"/"25178.4.1.6"; only unrelated schac OIDs under the same PEN
 matched), so it needs the custom transcoding rule at
-conf/attributes/custom/rfic-lab06b-vopersonid.properties. This is the exact
-same asymmetry SATOSA's own internal_attributes.yaml documents on the pysaml2
-side: four classic eduPerson attributes handled by bundled defaults, one
-REFEDS/AARC attribute needing an explicit custom rule, now empirically
-confirmed at BOTH layers of the SAML to OIDC translation stack.
+conf/attributes/custom/rfic-lab06b-vopersonid.properties. The proxy side needs
+no such rule: pysaml2 has bundled voPersonID since 7.2.0.
 -->
 <AttributeResolver
         xmlns="urn:mace:shibboleth:2.0:resolver"
@@ -76,6 +73,7 @@ confirmed at BOTH layers of the SAML to OIDC translation stack.
             // "ReferenceError: importClass is not defined".
             var IdPAttribute = Java.type("net.shibboleth.idp.attribute.IdPAttribute");
             var StringAttributeValue = Java.type("net.shibboleth.idp.attribute.StringAttributeValue");
+            var ScopedStringAttributeValue = Java.type("net.shibboleth.idp.attribute.ScopedStringAttributeValue");
             var ArrayList = Java.type("java.util.ArrayList");
 
             var personas = {
@@ -115,7 +113,14 @@ confirmed at BOTH layers of the SAML to OIDC translation stack.
                 }
                 var attr = new IdPAttribute(id);
                 var values = new ArrayList();
-                values.add(new StringAttributeValue(value));
+                // The shipped eduPersonScopedAffiliation encoder only accepts scoped
+                // values. A plain string is dropped from the assertion.
+                if (id === "eduPersonScopedAffiliation") {
+                    var parts = value.split("@");
+                    values.add(new ScopedStringAttributeValue(parts[0], parts[1]));
+                } else {
+                    values.add(new StringAttributeValue(value));
+                }
                 attr.setValues(values);
                 connectorResults.add(attr);
             }

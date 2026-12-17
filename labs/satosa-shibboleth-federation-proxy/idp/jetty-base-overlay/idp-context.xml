@@ -9,7 +9,7 @@ environment. Content verbatim from the official Shibboleth JettyBasePlugin's
 own shipped template (net/shibboleth/idp/module/jetty/jetty-base-12/webapps/
 idp.xml inside jetty-base-plugin-dist-1.0.1.tar.gz, extracted and read
 directly (ground truth, not guessed), confirming
-org.eclipse.jetty.ee11.webapp.WebAppContext is the class IdP 5.2.3 requires.
+org.eclipse.jetty.ee11.webapp.WebAppContext is the class IdP 5.x requires.
 idp.home defaults to /opt/shibboleth-idp, matching install.sh's own default
 target directory (entrypoint.sh installs there), so no system property
 override is needed at container start.

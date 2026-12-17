@@ -5,10 +5,6 @@
 # a `.yml.template` file is invisible to the Actions runner and will never
 # execute until an operator explicitly renames it to `scorecard.yml`.
 #
-# See `docs/PUBLIC_HYGIENE_PREP.md` ("OpenSSF Scorecard — what it is and what
-# activating it requires") for the full, operator-gated activation path
-# (renaming this file is only step 1 of 5).
-#
 # This template is standard, unmodified OpenSSF Scorecard workflow shape
 # (https://github.com/ossf/scorecard-action) adapted only for this repo's
 # default branch name. No scores, badges, or compliance claims are made by
@@ -53,9 +49,7 @@ jobs:
           results_file: results.sarif
           results_format: sarif
           # publish_results defaults to false. Setting it to true publishes
-          # results to the public OpenSSF dataset and enables a badge — an
-          # operator decision, not a default. See PUBLIC_HYGIENE_PREP.md
-          # step 3 ("Decide on a results-publishing mode").
+          # results to the public OpenSSF dataset and enables a badge.
           publish_results: false
 
       # Upload the results as an artifact so they can be reviewed before any

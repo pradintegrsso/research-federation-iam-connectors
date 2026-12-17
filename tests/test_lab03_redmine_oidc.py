@@ -22,16 +22,6 @@ def _realm() -> dict:
 
 def test_lab03_realm_is_synthetic_and_public_safe() -> None:
     text = REALM.read_text(encoding="utf-8").lower()
-    forbidden = [
-        "ne" + "xus",
-        "access" + "atlas",
-        "zf" + "_entra",
-        "guardian" + "prime",
-        "equi" + "lens",
-        "hifis_oidc_connectors" + "_pk",
-    ]
-    for term in forbidden:
-        assert term not in text
     assert "example.org" in text
     assert "change-me-local-only" in text
 

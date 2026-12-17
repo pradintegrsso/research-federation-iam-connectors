@@ -9,9 +9,8 @@ warrants a clear disclosure path.
 
 **Do not open a public issue for a suspected vulnerability.**
 
-Report privately to the maintainer. Until a public security contact is published
-with the first external release, route reports through the repository owner's
-private contact channel and mark the subject line `SECURITY`.
+Report it privately through GitHub: open the repository's **Security** tab and
+choose **Report a vulnerability**. Only the maintainer sees the report.
 
 Please include:
 

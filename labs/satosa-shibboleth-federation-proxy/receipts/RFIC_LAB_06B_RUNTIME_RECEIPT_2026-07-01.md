@@ -1,6 +1,7 @@
 # RFIC-LAB-06b Runtime Receipt — 2026-07-01
 
-STATE: CURRENT
+STATE: HISTORICAL (proves the v0.7.1 versions named here; superseded by labs/RUNTIME_RECEIPT_v0.8.0_2026-12-17.md)
+CORRECTION (2026-12-17): `eduperson_scoped_affiliation` did not reach the OIDC claims in this lab, and the test did not check for it. Fixed in v0.8.0.
 SCOPE: SATOSA federation-proxy (SAML→OIDC) lab, Shibboleth IdP 5.x upstream — proof record for 6b.
 
 ## Proof state

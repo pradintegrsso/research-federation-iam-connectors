@@ -1,6 +1,6 @@
 services:
   keycloak:
-    image: ${RFIC_KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.3}
+    image: ${RFIC_KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.8.3}
     command:
       - start-dev
       - --import-realm
@@ -9,7 +9,7 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${RFIC_KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${RFIC_KEYCLOAK_ADMIN_PASSWORD:-admin-local-only}
     ports:
-      - "${RFIC_KEYCLOAK_PORT:-8080}:8080"
+      - "127.0.0.1:${RFIC_KEYCLOAK_PORT:-8080}:8080"
     volumes:
       - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
     healthcheck:
@@ -33,6 +33,10 @@ services:
       KEYCLOAK_EXTERNAL_URL: ${RFIC_KEYCLOAK_URL:-http://localhost:8080}
       JUPYTERHUB_CRYPT_KEY: ${RFIC_JUPYTERHUB_CRYPT_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
     ports:
-      - "${RFIC_JUPYTERHUB_PORT:-8000}:8000"
+      - "127.0.0.1:${RFIC_JUPYTERHUB_PORT:-8000}:8000"
     command: ["jupyterhub", "-f", "/srv/jupyterhub/jupyterhub_config.py"]
-
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/hub/health', timeout=3)"]
+      interval: 3s
+      timeout: 5s
+      retries: 40

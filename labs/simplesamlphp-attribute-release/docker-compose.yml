@@ -12,7 +12,7 @@ services:
       context: ./idp
       dockerfile: Dockerfile
     ports:
-      - "${RFIC_SSP_IDP_PORT:-8081}:8080"
+      - "127.0.0.1:${RFIC_SSP_IDP_PORT:-8081}:8080"
     volumes:
       - ./idp/config/config.php:/var/simplesamlphp/config/config.php:ro
       - ./idp/config/authsources.php:/var/simplesamlphp/config/authsources.php:ro

@@ -24,13 +24,13 @@ services:
       retries: 30
 
   keycloak:
-    image: ${RFIC_KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.3}
+    image: ${RFIC_KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.8.3}
     command: ["start-dev", "--import-realm", "--health-enabled=true"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${RFIC_KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${RFIC_KEYCLOAK_ADMIN_PASSWORD:-admin-local-only}
     ports:
-      - "${RFIC_KEYCLOAK_PORT:-8080}:8080"
+      - "127.0.0.1:${RFIC_KEYCLOAK_PORT:-8080}:8080"
     volumes:
       - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
     networks:
@@ -65,9 +65,9 @@ services:
       RESEARCH_FEDERATION_REDIRECT_URI: http://redmine.localtest.me:3000/auth/research_federation/callback
       RESEARCH_FEDERATION_AUTO_REGISTRATION: "true"
     ports:
-      - "${RFIC_REDMINE_PORT:-3000}:3000"
+      - "127.0.0.1:${RFIC_REDMINE_PORT:-3000}:3000"
     healthcheck:
-      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/3000 && printf 'GET /login HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -qiE 'HTTP/1.1 (200|302|403)' <&3"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/login"]
       interval: 10s
       timeout: 5s
       retries: 60

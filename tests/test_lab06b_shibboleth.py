@@ -33,7 +33,6 @@ SATOSA_PROXY_CONF = SATOSA / "proxy_conf.yaml"
 SATOSA_INTERNAL_ATTRS = SATOSA / "internal_attributes.yaml"
 SATOSA_CLIENT_DB = SATOSA / "client_db.json"
 SATOSA_ENTRYPOINT = SATOSA / "entrypoint.sh"
-SATOSA_CUSTOM_ATTRMAP = SATOSA / "attributemaps" / "zz_rfic_lab06b_vopersonid.py"
 
 COMPOSE = LAB / "docker-compose.yml"
 SMOKE = LAB / "smoke.py"
@@ -51,7 +50,8 @@ PERSONAS = [
 
 def test_lab06b_idp_distribution_and_jetty_are_pinned() -> None:
     text = DOCKERFILE.read_text(encoding="utf-8")
-    assert "ARG IDP_VERSION=5.2.3" in text
+    assert "ARG IDP_VERSION=5.3.0" in text
+    assert "identity-provider/archive/${IDP_VERSION}/" in text
     assert "ARG IDP_SHA256=" in text
     assert "shibboleth.net/downloads/identity-provider" in text
     assert "ARG JETTY_VERSION=" in text
@@ -227,7 +227,10 @@ def test_lab06b_entrypoint_installs_fresh_stages_jar_rebuilds_war() -> None:
 
 def test_lab06b_satosa_reuses_6a_pinned_image_digest() -> None:
     text = SATOSA_DOCKERFILE.read_text(encoding="utf-8")
-    assert "FROM satosa/satosa@sha256:afd456c4fbf62176cb6f9c28a9452aa8e80d2832a7a9cdf5dcf9c0564fa57ea0" in text
+    lab06 = ROOT / "labs" / "satosa-federation-proxy" / "satosa" / "Dockerfile"
+    from_line = [ln for ln in lab06.read_text(encoding="utf-8").splitlines() if ln.startswith("FROM ")]
+    assert from_line[0].startswith("FROM satosa:")
+    assert from_line[0] in text.splitlines()
 
 
 def test_lab06b_satosa_base_is_distinct_from_6a() -> None:
@@ -244,10 +247,10 @@ def test_lab06b_satosa_mediation_table_unchanged_from_6a() -> None:
     assert "user_id_from_attrs: [voperson_id]" in text
 
 
-def test_lab06b_satosa_custom_attrmap_extends_bundled_saml_uri() -> None:
-    text = SATOSA_CUSTOM_ATTRMAP.read_text(encoding="utf-8")
-    assert "import saml2.attributemaps.saml_uri as _upstream" in text
-    assert 'VOPERSON_OID: "voPersonID"' in text
+def test_lab06b_satosa_relies_on_bundled_attribute_maps() -> None:
+    backend = LAB / "satosa" / "plugins" / "backends" / "saml2_backend.yaml"
+    assert "attribute_map_dir:" not in backend.read_text(encoding="utf-8")
+    assert not (LAB / "satosa" / "attributemaps").exists()
 
 
 def test_lab06b_satosa_client_db_registers_exactly_the_synthetic_sp() -> None:
@@ -322,3 +325,30 @@ def test_lab06b_smoke_handles_satosa_proxy_level_error_as_fail_closed() -> None:
     text = SMOKE.read_text(encoding="utf-8")
     assert "except HTTPError as exc:" in text
     assert "satosa_proxy_level_error_status" in text
+
+
+def test_lab06b_readme_names_the_pinned_versions() -> None:
+    dockerfile = DOCKERFILE.read_text(encoding="utf-8")
+    readme = (LAB / "README.md").read_text(encoding="utf-8")
+    for arg, name in (("IDP_VERSION", "shibboleth-identity-provider"), ("JETTY_VERSION", "jetty-home")):
+        version = dockerfile.split(f"ARG {arg}=", 1)[1].split()[0]
+        assert f"{name}-{version}" in readme
+
+
+def test_lab06b_scoped_affiliation_is_released_as_a_scoped_value() -> None:
+    assert "new ScopedStringAttributeValue(parts[0], parts[1])" in ATTRIBUTE_RESOLVER.read_text(encoding="utf-8")
+
+
+def test_satosa_smokes_fail_when_a_claim_is_missing() -> None:
+    import importlib.util
+
+    for lab in ("satosa-federation-proxy", "satosa-shibboleth-federation-proxy"):
+        path = ROOT / "labs" / lab / "smoke.py"
+        spec = importlib.util.spec_from_file_location("smoke_" + lab.replace("-", "_"), path)
+        smoke = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(smoke)
+        keys = list(smoke.REQUESTED_USERINFO_CLAIMS)
+        outcome = dict(subject_present=True, groups=["project/team"], fail_closed=False)
+        assert smoke._finish({"userinfo_claim_keys": keys + ["sub"]}, "alice-researcher", **outcome)["match"]
+        keys.remove("eduperson_scoped_affiliation")
+        assert not smoke._finish({"userinfo_claim_keys": keys}, "alice-researcher", **outcome)["match"]

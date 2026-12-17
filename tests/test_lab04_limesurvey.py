@@ -15,9 +15,6 @@ SMOKE = LAB / "smoke.py"
 
 def test_lab04_compose_is_local_only_synthetic() -> None:
     text = COMPOSE.read_text(encoding="utf-8")
-    lower = text.lower()
-    for term in ["ne" + "xus", "access" + "atlas", "zf" + "_entra", "guardian" + "prime", "equi" + "lens"]:
-        assert term not in lower
     assert "martialblog/limesurvey:6-apache" in text
     assert "mariadb:11" in text
     assert "change-me-local-only" in text

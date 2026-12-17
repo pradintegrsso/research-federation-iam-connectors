@@ -23,16 +23,6 @@ def test_lab01_realm_is_synthetic_and_public_safe() -> None:
     realm = _realm()
     assert realm["realm"] == "rfic-lab"
     text = REALM.read_text(encoding="utf-8").lower()
-    forbidden = [
-        "pradeep",
-        "access" + "atlas",
-        "ne" + "xus",
-        "zf" + "_entra",
-        "guardian" + "prime",
-        "hifis_oidc_connectors" + "_pk",
-    ]
-    for term in forbidden:
-        assert term not in text
     assert "example.org" in text
     assert "change-me-local-only" in text
 
@@ -90,7 +80,7 @@ def test_lab01_compose_uses_local_services_and_no_external_federation() -> None:
 
 def test_lab01_dockerfile_installs_repo_jupyterhub_extra() -> None:
     dockerfile = (LAB / "jupyterhub" / "Dockerfile").read_text(encoding="utf-8")
-    assert "jupyterhub/jupyterhub:5.3.0" in dockerfile
+    assert "jupyterhub/jupyterhub:5.5.5" in dockerfile
     assert '"/srv/rfic[jupyterhub]"' in dockerfile
 
 

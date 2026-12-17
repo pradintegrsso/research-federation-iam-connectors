@@ -6,7 +6,8 @@
 # at container start only. No federation metadata, no production target.
 FROM php:8.3-apache
 
-ARG SSP_VERSION=2.5.2
+ARG SSP_VERSION=2.5.6
+ARG SSP_SHA256=b99ae702f1af5b0645e13ddecf11e7e9954e24988d30c4e34014327d81e55dc3
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -18,6 +19,7 @@ RUN apt-get update \
 # Pinned upstream SimpleSAMLphp full release (vendored dependencies included).
 RUN curl -fsSL -o /tmp/ssp.tar.gz \
         "https://github.com/simplesamlphp/simplesamlphp/releases/download/v${SSP_VERSION}/simplesamlphp-${SSP_VERSION}-full.tar.gz" \
+    && echo "${SSP_SHA256}  /tmp/ssp.tar.gz" | sha256sum -c - \
     && mkdir -p /var/simplesamlphp \
     && tar -xzf /tmp/ssp.tar.gz -C /var/simplesamlphp --strip-components=1 \
     && rm /tmp/ssp.tar.gz

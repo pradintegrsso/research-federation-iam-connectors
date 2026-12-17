@@ -70,12 +70,12 @@ REQUESTED_USERINFO_CLAIMS = [
 # username -> expected runtime outcome (mirrors RFIC-LAB-02's six personas,
 # reused unchanged -- canon "Required synthetic personas").
 PERSONA_EXPECTATIONS: Dict[str, Dict[str, Any]] = {
-    "alice-researcher": {"groups": ["project/team"], "fail_closed": False},
-    "bob-admin": {"groups": ["project_admin"], "fail_closed": False},
-    "carol-no-entitlement": {"groups": [], "fail_closed": False},
-    "dave-missing-id": {"groups": [], "fail_closed": True},
-    "erin-resource": {"groups": [], "fail_closed": False},
-    "frank-unknown": {"groups": [], "fail_closed": False},
+    "alice-researcher": {"groups": ["project/team"], "fail_closed": False, "claims": sorted(REQUESTED_USERINFO_CLAIMS)},
+    "bob-admin": {"groups": ["project_admin"], "fail_closed": False, "claims": ["eduperson_entitlement", "name", "voperson_id"]},
+    "carol-no-entitlement": {"groups": [], "fail_closed": False, "claims": ["eduperson_scoped_affiliation", "email", "name", "voperson_id"]},
+    "dave-missing-id": {"groups": [], "fail_closed": True, "claims": []},
+    "erin-resource": {"groups": [], "fail_closed": False, "claims": ["eduperson_entitlement", "voperson_id"]},
+    "frank-unknown": {"groups": [], "fail_closed": False, "claims": ["eduperson_entitlement", "voperson_id"]},
 }
 
 
@@ -265,6 +265,29 @@ def _basic_auth_header() -> Dict[str, str]:
     return {"Authorization": f"Basic {token}"}
 
 
+def _wait_for_idp_login(base_url: str, backend_name: str, frontend_name: str, timeout_seconds: int) -> None:
+    """Wait until the IdP accepts SATOSA as a service provider.
+
+    The IdP is healthy before it has SATOSA's metadata: SATOSA starts after it, and
+    the IdP then fetches the file and reloads it within 15 seconds. Until then it
+    answers every login request with an error page that has no form.
+    """
+    deadline = time.time() + timeout_seconds
+    while True:
+        try:
+            url = _authorization_url(base_url, backend_name, frontend_name, "rfic-lab06b-readiness")
+            html, _landed = _get(_opener(), url)
+            parser = _FormParser()
+            parser.feed(html)
+            if parser.forms:
+                return
+        except (OSError, _InterceptedRedirect):
+            pass
+        if time.time() >= deadline:
+            raise RuntimeError("the IdP did not accept SATOSA's login request in time")
+        time.sleep(2)
+
+
 def _run_persona(base_url: str, backend_name: str, frontend_name: str, username: str) -> Dict[str, Any]:
     opener = _opener()
     state = f"rfic-lab06b-{username}"
@@ -389,6 +412,8 @@ def _finish(
     fail_closed: bool,
 ) -> Dict[str, Any]:
     expected = PERSONA_EXPECTATIONS[username]
+    # A claim that silently goes missing must fail the persona, not only a wrong group.
+    released = sorted(c for c in detail.get("userinfo_claim_keys", []) if c in REQUESTED_USERINFO_CLAIMS)
     detail.update(
         {
             "subject_present": subject_present,
@@ -396,7 +421,10 @@ def _finish(
             "groups": groups,
             "expected_groups": expected["groups"],
             "expected_fail_closed": expected["fail_closed"],
-            "match": groups == expected["groups"] and fail_closed == expected["fail_closed"],
+            "expected_claims": expected["claims"],
+            "match": groups == expected["groups"]
+            and fail_closed == expected["fail_closed"]
+            and released == expected["claims"],
             "raw_values_redacted": True,
         }
     )
@@ -409,6 +437,7 @@ def run_runtime(args: argparse.Namespace) -> Dict[str, Any]:
     proxy_up = bool(discovery.get("issuer"))
     oidc_frontend_wired = bool(discovery.get("token_endpoint")) and bool(discovery.get("userinfo_endpoint"))
 
+    _wait_for_idp_login(base_url, args.backend_name, args.frontend_name, args.timeout)
     personas = [
         _run_persona(base_url, args.backend_name, args.frontend_name, name) for name in PERSONA_EXPECTATIONS
     ]
@@ -485,7 +514,7 @@ def _self_test() -> Dict[str, Any]:
     client = satosa_client_db.get(CLIENT_ID, {})
 
     return {
-        "idp_version_pinned": 'ARG IDP_VERSION=5.2.3' in dockerfile and "IDP_SHA256=" in dockerfile,
+        "idp_version_pinned": 'ARG IDP_VERSION=5.3.0' in dockerfile and "/archive/${IDP_VERSION}/" in dockerfile and "IDP_SHA256=" in dockerfile,
         "jetty_version_pinned": 'ARG JETTY_VERSION=' in dockerfile and "JETTY_SHA256=" in dockerfile,
         "jetty_ee11_environment": "ee11-webapp" in dockerfile and "ee11-deploy" in dockerfile,
         "jetty_http_and_https_both_enabled": (

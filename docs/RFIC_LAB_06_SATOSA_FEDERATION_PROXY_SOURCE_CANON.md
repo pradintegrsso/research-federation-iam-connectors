@@ -74,14 +74,14 @@ SimpleSAMLphp IdP  (reused from LAB-02, synthetic personas)
    internal names carried each value.
 3. **Do NOT assert `sub == voPersonID` (operator guardrail, 2026-07-01).**
    SATOSA's OIDC frontend hashes `sub` by default (privacy-preserving pairwise
-   subject) unless `sub_mirror_subject: Yes` is set with a fixed `sub_hash_salt`.
+   subject) unless `sub_mirror_public: true` (public subject type, SATOSA 8.2.0 or newer) is set with a fixed `sub_hash_salt`.
    The durable-subject proof is therefore: **`voperson_id` survives as an OIDC
    claim, and `normalize_claims` returns it as `subject_key`** — the RFIC parser
    reads `voperson_id` first by design, and that is the AARC/research-federation
    durable identifier anyway (the OIDC `sub` is a per-client pairwise id). LAB-06
-   6a does NOT enable `sub_mirror_subject`; it leaves `sub` hashed and asserts on
+   6a does NOT enable `sub_mirror_public`; it leaves `sub` hashed and asserts on
    `voperson_id`. If a future lab wants `sub` to mirror the upstream subject, pin
-   `sub_mirror_subject: Yes` + a fixed `sub_hash_salt` intentionally and document
+   `sub_mirror_public: true` (public subject type, SATOSA 8.2.0 or newer) + a fixed `sub_hash_salt` intentionally and document
    it. `user_id_from_attrs: [voperson_id]` may still seed SATOSA's internal
    user_id (feeding the hashed `sub`); that is orthogonal to the claim-survival
    proof.

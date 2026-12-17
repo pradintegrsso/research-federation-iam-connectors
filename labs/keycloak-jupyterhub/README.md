@@ -80,7 +80,7 @@ urn:geant:helmholtz.de:group:project:role=admin#login.helmholtz.de
 
 ```bash
 cd labs/keycloak-jupyterhub
-docker compose up -d --build
+docker compose up -d --build --wait
 python3 smoke.py --json
 docker compose down -v
 ```
@@ -88,19 +88,19 @@ docker compose down -v
 If ports `8080` or `8000` are already in use:
 
 ```bash
-RFIC_KEYCLOAK_PORT=18080 RFIC_JUPYTERHUB_PORT=18000 docker compose up -d --build
-RFIC_KEYCLOAK_URL=http://localhost:18080 RFIC_JUPYTERHUB_URL=http://localhost:18000 python3 smoke.py --json
+export RFIC_KEYCLOAK_PORT=18080 RFIC_KEYCLOAK_URL=http://localhost:18080
+export RFIC_JUPYTERHUB_PORT=18000 RFIC_JUPYTERHUB_URL=http://localhost:18000
+export RFIC_JUPYTERHUB_CALLBACK_URL=http://localhost:18000/hub/oauth_callback
+docker compose up -d --build --wait
+python3 smoke.py --json
 docker compose down -v
 ```
 
 ## Local-Only Configuration
 
 The default client secret is `rfic-local-dev-secret`. It is a synthetic local lab
-value, not a real credential. Override it with:
-
-```bash
-RFIC_JUPYTERHUB_CLIENT_SECRET="$(openssl rand -hex 24)" docker compose up -d --build
-```
+value, not a real credential. To change it, set `RFIC_JUPYTERHUB_CLIENT_SECRET` and put
+the same value in `keycloak/realm-export.json`; changing only one breaks the login.
 
 Do not commit a `.env` file. If you use one locally, keep it outside git.
 

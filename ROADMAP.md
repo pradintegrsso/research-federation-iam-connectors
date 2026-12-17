@@ -12,7 +12,7 @@ patterns testable, explainable, and safe to reuse.
 
 Current release state:
 
-- Public repository published and tagged as `v0.1.0`.
+- Public repository published; seven local-runtime labs (LAB-01 to LAB-06b).
 - Common claim and AARC-G069 entitlement parser implemented.
 - Connector helper lanes tested offline with synthetic claim dictionaries.
 - RFIC-LAB-01 Keycloak + JupyterHub local-runtime smoke passed on 2026-06-30.
@@ -40,16 +40,19 @@ Current release state:
   2026-07-01, reproduced twice from a clean local-runtime rebuild: the
   RFIC-LAB-02 SimpleSAMLphp IdP releases attributes through a real, pinned-digest
   SATOSA proxy to a synthetic OIDC client, across all six synthetic personas.
-  Findings: pysaml2's bundled attribute-converter maps silently translate 4 of 5
+  Findings on that image (from July 2021; corrected in v0.8.0, see
+  `docs/SATOSA_SHIBBOLETH_TROUBLESHOOTING.md`): pysaml2's bundled attribute-converter maps silently translate 4 of 5
   released SAML attributes to friendly names; the fifth (voPersonID, a
   REFEDS/AARC OID newer than those maps) needed a custom attribute-converter map
   because enabling "unknown attributes" alone is defeated by a second, unrelated
   library behavior (attribute names are split on `.` for nested-template
   support, and a raw OID is nothing but dots); the no-durable-subject persona's
   fail-closed is a proxy-level HTTP 500, not a clean OIDC denial redirect.
+- All seven labs passed again on 2026-12-17 with the v0.8.0 versions, see
+  `labs/RUNTIME_RECEIPT_v0.8.0_2026-12-17.md`.
 - No live IdP, SP, federation, or production target validation is claimed.
-- Zenodo DOI exists after the `v0.4.0` public release: stable concept DOI
-  `10.5281/zenodo.21062249`; latest version DOI `10.5281/zenodo.21069626`.
+- Every release is archived on Zenodo under the concept DOI
+  `10.5281/zenodo.21062249`.
 
 ## Roadmap Principles
 
@@ -249,7 +252,8 @@ a synthetic in-script OIDC client. `local_runtime_tested`, reproduced twice from
 a clean rebuild — all six synthetic personas released and parsed correctly
 through the proxy, `dave-missing-id` still fails closed.
 
-What was learned (the actual purpose of the phase):
+What was learned (the first two points describe the 2021 SATOSA image used then;
+they no longer apply to current versions):
 
 - pysaml2's own bundled attribute-converter maps silently translate 4 of 5
   released SAML attributes to friendly names before the proxy's own attribute
@@ -269,7 +273,7 @@ Non-claims: no federation membership, no production trust-framework
 certification, no replacement for a deployer's own metadata, privacy, and
 incident-response obligations.
 
-### Phase 6b — Shibboleth IdP Upstream (planned)
+### Phase 6b — Shibboleth IdP Upstream (closed, 2026-07-01)
 
 Purpose: exercise heavier academic-SAML realism (attribute-resolver,
 attribute-filter, persistent NameID) by replacing or adding a real Shibboleth
@@ -333,40 +337,14 @@ labs.
 
 | Milestone | Candidate trigger |
 |---|---|
-| `v0.1.x` | Documentation, DOI, CI, or hygiene updates. |
-| `v0.2.0` | Keycloak + JupyterHub local-runtime lab validated. |
-| `v0.3.0` | SAML attribute-release lab validated. |
-| `v0.4.0` | Redmine or LimeSurvey runtime harness validated. |
-| `v1.0.0` | Multiple connectors validated in local runtime with stable docs, CI, and no known boundary ambiguity. |
+| `v0.3.0` | OIDC (LAB-01) and SAML (LAB-02) labs. Released. |
+| `v0.4.0` | Redmine, LimeSurvey and proxy-header labs. Released. |
+| `v0.5.0`, `v0.6.0` | SATOSA proxy labs, with SimpleSAMLphp and Shibboleth upstream. Released. |
+| `v0.7.x` | LimeSurvey native import, Redmine packaging, operator docs. Released. |
+| `v0.8.0` | All labs on maintained, patched upstream versions; SATOSA guide corrected. |
+| `v1.0.0` | Stable docs and CI, and no known boundary ambiguity. |
 
-## Immediate Next Execution Chain
-
-`RFIC-LAB-02-SIMPLESAMLPHP-ATTRIBUTE-RELEASE`
-
-Deliverables:
-
-- `labs/simplesamlphp-attribute-release/README.md`
-- `labs/simplesamlphp-attribute-release/docker-compose.yml`
-- SimpleSAMLphp IdP and SP configuration with distinct hostnames.
-- Synthetic SAML attributes for durable subject, profile, affiliation,
-  entitlements, and optional assurance.
-- Attribute-array-to-RFIC-claim bridge helper.
-- Runtime smoke script.
-- Tests that assert SAML attribute release and RFIC claim/entitlement mapping.
-- A lab receipt that records exact proof state and non-claims.
-
-Hard boundaries:
-
-- No real federation contact.
-- No real user identifiers.
-- No production target service or federation metadata registration.
-- No secrets committed.
-- No claim beyond local runtime validation.
-
-Source seed:
-
-- `docs/RFIC_LAB_02_SIMPLESAMLPHP_ATTRIBUTE_RELEASE_SOURCE_CANON.md`
-- `handoffs/RFIC_LAB_02_SIMPLESAMLPHP_ATTRIBUTE_RELEASE_CHAIN_SEED_2026-06-30.md`
+Next candidates: JupyterHub 6, Redmine 7 and LimeSurvey 7 in the existing labs.
 
 ## Reference Grounding
 

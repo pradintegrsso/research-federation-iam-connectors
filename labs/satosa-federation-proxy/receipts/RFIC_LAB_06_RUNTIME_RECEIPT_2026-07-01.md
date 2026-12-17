@@ -1,6 +1,6 @@
 # RFIC-LAB-06 Runtime Receipt — 2026-07-01
 
-STATE: CURRENT
+STATE: HISTORICAL (proves the v0.7.1 versions named here; superseded by labs/RUNTIME_RECEIPT_v0.8.0_2026-12-17.md)
 SCOPE: SATOSA federation-proxy (SAML→OIDC) lab — proof record for 6a.
 
 ## Proof state

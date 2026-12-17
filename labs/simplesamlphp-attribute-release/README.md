@@ -19,7 +19,7 @@ Helmholtz AAI attribute baseline (RFIC-02).
 
 | Component | Where | Hostname |
 |---|---|---|
-| SimpleSAMLphp IdP (pinned upstream `v2.5.2`) | `idp/` Docker build | `idp.localtest.me:8081` → 127.0.0.1 |
+| SimpleSAMLphp IdP (pinned upstream `v2.5.6`) | `idp/` Docker build | `idp.localtest.me:8081` → 127.0.0.1 |
 | Service Provider | synthetic in-script test client in `smoke.py` | n/a (consumes the released assertion directly) |
 
 The IdP and the SP role use **distinct hostnames** as the IdP guide requires
@@ -60,7 +60,7 @@ Runtime (Docker), from the lab directory:
 
 ```bash
 cd labs/simplesamlphp-attribute-release
-docker compose up -d --build
+docker compose up -d --build --wait
 python3 smoke.py --json
 docker compose down -v
 ```
